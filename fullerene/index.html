@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evolving 60 random carbon atoms into C₆₀</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/vendor/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.c60 { display: block; width: 100%; max-width: 30rem; aspect-ratio: 1 / 1; background: #fff; border: 1px solid var(--rule); border-radius: 6px; touch-action: none; }
+#fig-ga .controls { max-width: 30rem; margin-top: 0.75rem; }
+.ga-read { font: 400 0.9375rem/1.5 var(--sans); font-variant-numeric: tabular-nums lining-nums; margin: 0; min-height: 3em; }
+</style>
+</head>
+<body>
+<header class="site-head">
+  <a class="home" href="../">makotoyzc</a>
+  <nav aria-label="Projects">
+    <a href="../rydberg/">Rydberg snapshots</a>
+    <a href="../fullerene/" aria-current="page">C₆₀ by evolution</a>
+    <a href="../qec/">Codes by RL</a>
+  </nav>
+</header>
+<main class="page">
+  <h1>Evolving 60 random carbon atoms into C₆₀</h1>
+  <p class="lead">A genetic algorithm with cut-and-splice crossover, on a tight-binding model of carbon, folds a random cloud of 60 atoms into the buckyball, which plain energy minimization never finds. A reproduction of Deaven and Ho, Phys. Rev. Lett. 75, 288 (1995).</p>
+  <figure id="fig-ga">
+    <canvas id="c60" class="c60" aria-label="The best cluster of the genetic algorithm, drawn in 3D. Drag to turn it."></canvas>
+    <div class="controls">
+      <label>Mating <input id="ga-frame" type="range" min="0" max="0" step="1" value="0"></label>
+      <span class="readout" id="ga-mating">–</span>
+      <button id="ga-spin" type="button" aria-pressed="true">Stop turning</button>
+    </div>
+    <p class="ga-read" id="ga-read"></p>
+    <figcaption><b>Live.</b> The lowest-energy cluster in the population, at each of the
+    23 points where it improved, from mating 1 to mating 4,536. Pentagon edges are red.
+    Drag to turn it. Binding energies are from the tight-binding model; the reference is
+    the relaxed C₆₀ cage.</figcaption>
+  </figure>
+  <p>This page is being written. The step-by-step record, with every check and plot,
+  is in <a href="https://github.com/makotoyzc/COMP2026/tree/main/agentic/08_Optimization_and_the_CC/Fullerene_GA">Fullerene_GA</a> on GitHub.</p>
+</main>
+<footer class="site-foot">
+  Course: <a href="https://github.com/jimhalverson/COMP2026">PHYS 7321, Jim Halverson</a>.
+  <a href="../">All projects</a>.
+</footer>
+<script type="module">
+import { mountViewer } from "./js/c60_viewer.js";
+const get = (f) => fetch(`data/${f}`).then((r) => r.json());
+const [ga, ref] = await Promise.all([get("ga_history.json"), get("c60_ref.json")]);
+const F = ga.frames, $ = (id) => document.getElementById(id);
+const viewer = mountViewer($("c60"), F);
+const slider = $("ga-frame"), spin = $("ga-spin");
+slider.max = F.length - 1;
+const ringWord = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const show = (k) => {
+  const f = F[k], r = f.ring_counts, dE = f.energy_eV_per_atom - ref.energy_eV_per_atom;
+  viewer.setFrame(k);
+  $("ga-mating").textContent = f.mating.toLocaleString("en-US");
+  $("ga-read").textContent = `Binding energy ${f.energy_eV_per_atom.toFixed(3).replace("-", "−")} eV per atom, `
+    + (dE < 5e-4 ? "equal to C₆₀. " : `${dE.toFixed(3)} above C₆₀. `)
+    + `Rings: ${ringWord(r["5"], "pentagon")}, ${ringWord(r["6"], "hexagon")}, ${ringWord(r["7"], "heptagon")}.`;
+};
+slider.addEventListener("input", () => show(+slider.value));
+show(0);
+let turning = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const syncSpin = () => { spin.textContent = turning ? "Stop turning" : "Turn"; spin.setAttribute("aria-pressed", turning); };
+spin.addEventListener("click", () => { turning = !turning; viewer.setAutoRotate(turning); syncSpin(); });
+syncSpin();
+</script>
+</body>
+</html>

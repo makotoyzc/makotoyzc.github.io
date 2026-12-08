@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can reinforcement learning discover quantum codes?</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/vendor/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="site-head">
+  <a class="home" href="../">makotoyzc</a>
+  <nav aria-label="Projects">
+    <a href="../rydberg/">Rydberg snapshots</a>
+    <a href="../fullerene/">C₆₀ by evolution</a>
+    <a href="../qec/" aria-current="page">Codes by RL</a>
+  </nav>
+</header>
+<main class="page">
+  <h1>Can reinforcement learning discover quantum codes?</h1>
+  <p class="lead">An agent builds encoding circuits one gate at a time and finds the 5-qubit perfect code. With every small code listed by brute force as the answer key, the honest result is that plain simulated annealing finds it in half as many tries as the agent's first hit, and 100 times fewer than the agent needs to learn it. A checkable mini-reproduction of Olle, Zen, Puviani and Marquardt, arXiv:2311.04750.</p>
+  <figure><img src="../assets/img/thumb_qec.png" alt="The stabilizer generators of the 5-qubit code found by the agent, drawn as a grid of X, Y and Z Pauli operators." width="560" height="420"></figure>
+  <p>This page is being written. The step-by-step record, with every check and plot,
+  is in <a href="https://github.com/makotoyzc/COMP2026/tree/main/agentic/12_Reinforcement_Learning/RL_QEC_Codes">RL_QEC_Codes</a> on GitHub.</p>
+</main>
+<footer class="site-foot">
+  Course: <a href="https://github.com/jimhalverson/COMP2026">PHYS 7321, Jim Halverson</a>.
+  <a href="../">All projects</a>.
+</footer>
+</body>
+</html>

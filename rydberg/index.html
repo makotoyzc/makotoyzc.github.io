@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A transformer learns a quantum simulator's photos</title>
+<meta name="description" content="A conditional autoregressive transformer generates Rydberg-atom snapshots, checked against the exact quantum state, including across a phase transition it saw no data from.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/vendor/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/vendor/katex/katex.min.css">
+<script defer src="../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../assets/vendor/katex/auto-render.min.js" onload="mathOn()"></script>
+<script>
+  // Typeset the $…$ math. If KaTeX itself did not load (a dropped request), fetch it once more.
+  function mathOn(retry = true) {
+    if (!window.katex) {
+      if (!retry) return;
+      const s = document.createElement("script");
+      s.src = "../assets/vendor/katex/katex.min.js"; s.onload = () => mathOn(false);
+      return document.head.append(s);
+    }
+    renderMathInElement(document.body, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }] });
+  }
+</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="rydberg.css">
+</head>
+<body class="with-outline">
+<header class="site-head">
+  <a class="home" href="../">makotoyzc</a>
+  <nav aria-label="Projects">
+    <a href="./" aria-current="page">Rydberg snapshots</a>
+    <a href="../fullerene/">C₆₀ by evolution</a>
+    <a href="../qec/">Codes by RL</a>
+  </nav>
+</header>
+
+<main class="page">
+  <nav class="subnav" aria-label="The Rydberg project">
+    <a href="./" aria-current="page">The page</a>
+    <a href="equations/">Equations and glossary</a>
+    <a href="numbers/">Numbers and questions</a>
+  </nav>
+  <h1 id="s-top">A transformer learns a quantum simulator's photos</h1>
+  <p class="lead">A Rydberg-atom quantum simulator returns photos: strings of excited and
+  unexcited atoms, each one a random draw from a quantum state. I trained a small
+  transformer that is told only the laser detuning and generates such photos. The chain
+  is short enough to solve exactly, so every distance from the truth on this page (KL divergence,
+  fidelity, energy) is computed exactly, not estimated from samples.</p>
+  <p class="byline">Week 13 project, generative models. December 2026.
+  Code: <a href="https://github.com/makotoyzc/COMP2026/tree/main/agentic/13_Generative_Models/Rydberg_Snapshots">Rydberg_Snapshots</a>.
+  <a href="#talk">Talk slides</a> (8 December): the same live figures, one per slide.</p>
+
+  <nav class="outline" aria-label="On this page">
+    <button class="outline-toggle" type="button" aria-expanded="false">Contents</button>
+    <ol>
+      <li><a href="#s-top">Overview</a></li>
+      <li><a href="#s-question">The question</a></li>
+      <li><a href="#s-physics">The physics</a>
+        <ol><li><a href="#h-photos">Why photos are enough</a></li></ol></li>
+      <li><a href="#s-model">The model</a></li>
+      <li><a href="#s-try">Try it</a></li>
+      <li><a href="#s-results">Results</a>
+        <ol>
+          <li><a href="#s-trained">Where it had photos</a></li>
+          <li><a href="#s-heldout">Across the transition</a></li>
+          <li><a href="#h-widths">How wide the gap can be</a></li>
+          <li><a href="#h-n25">25 atoms</a></li>
+          <li><a href="#h-ent">Entanglement</a></li>
+        </ol></li>
+      <li><a href="#s-checks">How each step was checked</a></li>
+      <li><a href="#s-limits">Limits</a></li>
+      <li><a href="#s-code">Code and references</a></li>
+    </ol>
+    <p class="outline-more"><a href="equations/">Equations and glossary</a><a href="numbers/">Numbers and questions</a><a href="#talk">Talk slides</a></p>
+  </nav>
+
+  <figure class="wide" id="fig-glance">
+    <div class="glance">
+      <div>
+        <p class="plot-title">The question</p>
+        <svg viewBox="0 0 300 190" role="img" aria-label="The exact order parameter rises steeply across the phase transition near Δ = 0.6. Training photos exist at 42 values of Δ, but none in the grey band from 0.3 to 1.0.">
+      <rect x="103.7" y="30" width="31.0" height="110" fill="#8A93A6" opacity="0.18"/>
+      <text x="119.1" y="25" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#4F596C">no photos</text>
+      <line x1="34" y1="140" x2="292" y2="140" stroke="#4F596C" stroke-width="1"/>
+      <line x1="34.0" y1="140" x2="34.0" y2="144" stroke="#4F596C"/>
+      <text x="34.0" y="156" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#4F596C">−1</text>
+      <line x1="85.6" y1="140" x2="85.6" y2="144" stroke="#4F596C"/>
+      <text x="85.6" y="156" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#4F596C">0</text>
+      <line x1="137.2" y1="140" x2="137.2" y2="144" stroke="#4F596C"/>
+      <text x="137.2" y="156" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#4F596C">1</text>
+      <line x1="188.8" y1="140" x2="188.8" y2="144" stroke="#4F596C"/>
+      <text x="188.8" y="156" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#4F596C">2</text>
+      <line x1="240.4" y1="140" x2="240.4" y2="144" stroke="#4F596C"/>
+      <text x="240.4" y="156" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#4F596C">3</text>
+      <line x1="292.0" y1="140" x2="292.0" y2="144" stroke="#4F596C"/>
+      <text x="292.0" y="156" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#4F596C">4</text>
+      <text x="163.0" y="171" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11.5" fill="#4F596C">detuning Δ</text>
+      <path d="M34.0 137.5 L36.6 137.3 L39.2 137.2 L41.7 137.1 L44.3 136.9 L46.9 136.7 L49.5 136.6 L52.1 136.4 L54.6 136.2 L57.2 135.9 L59.8 135.7 L62.4 135.4 L65.0 135.1 L67.5 134.8 L70.1 134.5 L72.7 134.1 L75.3 133.7 L77.9 133.2 L80.4 132.6 L83.0 132.0 L85.6 131.3 L88.2 130.4 L90.8 129.3 L93.3 128.1 L95.9 126.5 L98.5 124.6 L101.1 122.1 L103.7 118.9 L106.2 114.9 L108.8 110.0 L111.4 104.3 L114.0 98.2 L116.6 92.3 L119.1 86.8 L121.7 81.9 L124.3 77.6 L126.9 73.9 L129.5 70.7 L132.0 67.8 L134.6 65.2 L137.2 63.0 L139.8 60.9 L142.4 59.1 L144.9 57.4 L147.5 55.9 L150.1 54.5 L152.7 53.2 L155.3 52.0 L157.8 51.0 L160.4 50.0 L163.0 49.0 L165.6 48.2 L168.2 47.4 L170.7 46.7 L173.3 46.0 L175.9 45.3 L178.5 44.7 L181.1 44.2 L183.6 43.6 L186.2 43.1 L188.8 42.7 L191.4 42.2 L194.0 41.8 L196.5 41.4 L199.1 41.1 L201.7 40.7 L204.3 40.4 L206.9 40.1 L209.4 39.8 L212.0 39.5 L214.6 39.3 L217.2 39.0 L219.8 38.8 L222.3 38.6 L224.9 38.3 L227.5 38.1 L230.1 37.9 L232.7 37.8 L235.2 37.6 L237.8 37.4 L240.4 37.3 L243.0 37.1 L245.6 37.0 L248.1 36.8 L250.7 36.7 L253.3 36.5 L255.9 36.4 L258.5 36.3 L261.0 36.2 L263.6 36.1 L266.2 36.0 L268.8 35.9 L271.4 35.8 L273.9 35.7 L276.5 35.6 L279.1 35.5 L281.7 35.4 L284.3 35.3 L286.8 35.3 L289.4 35.2 L292.0 35.1" stroke="#1C2230" stroke-width="1.8" fill="none"/>
+      <circle cx="34.0" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="39.2" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="44.3" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="49.5" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="54.6" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="65.0" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="70.1" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="75.3" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="80.4" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="85.6" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="90.8" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="95.9" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="101.1" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="137.2" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="142.4" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="147.5" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="152.7" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="157.8" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="163.0" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="168.2" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="173.3" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="178.5" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="183.6" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="194.0" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="199.1" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="204.3" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="209.4" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="214.6" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="219.8" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="224.9" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="230.1" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="235.2" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="245.6" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="250.7" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="255.9" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="261.0" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="266.2" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="271.4" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="276.5" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="281.7" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="286.8" cy="133" r="2.1" fill="#1f77b4"/>
+      <circle cx="292.0" cy="133" r="2.1" fill="#1f77b4"/>
+      <text x="119.1" y="96" text-anchor="middle" font-family="Georgia, serif" font-size="30" font-weight="600" fill="#4F596C">?</text>
+      <text x="155.3" y="33.6" font-family="'Source Sans 3', sans-serif" font-size="11.5" fill="#1C2230">order ⟨M²⟩, exact</text>
+      <text x="36.6" y="125" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#1f77b4">photos</text>
+    </svg>
+        <p>A Rydberg simulator gives only photos. Trained on photos at 42 values of Δ, can a
+        model give the photos at every Δ, even inside the grey band, across the phase
+        transition?</p>
+      </div>
+      <div>
+        <p class="plot-title">The method</p>
+        <svg viewBox="0 0 300 190" role="img" aria-label="A photo of six atoms, 1 0 1 0 0 1, feeds a transformer together with Δ, which gives the probability that the next atom is excited.">
+      <defs><marker id="gl-c0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#1f77b4"/></marker><marker id="gl-soft" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#4F596C"/></marker></defs>
+      <circle cx="22" cy="128" r="11" fill="#5B34D6" stroke="#5B34D6" stroke-width="1.3"/>
+      <text x="22" y="156" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#4F596C">1</text>
+      <circle cx="55" cy="128" r="11" fill="#FFFFFF" stroke="#B8C0CE" stroke-width="1.3"/>
+      <text x="55" y="156" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#4F596C">0</text>
+      <circle cx="88" cy="128" r="11" fill="#5B34D6" stroke="#5B34D6" stroke-width="1.3"/>
+      <text x="88" y="156" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#4F596C">1</text>
+      <circle cx="121" cy="128" r="11" fill="#FFFFFF" stroke="#B8C0CE" stroke-width="1.3"/>
+      <text x="121" y="156" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#4F596C">0</text>
+      <circle cx="154" cy="128" r="11" fill="#FFFFFF" stroke="#B8C0CE" stroke-width="1.3"/>
+      <text x="154" y="156" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#4F596C">0</text>
+      <circle cx="187" cy="128" r="11" fill="#5B34D6" stroke="#5B34D6" stroke-width="1.3"/>
+      <text x="187" y="156" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#4F596C">1</text>
+      <circle cx="220" cy="128" r="11" fill="none" stroke="#1f77b4" stroke-width="1.5" stroke-dasharray="3 2.5"/>
+      <text x="220" y="132.5" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="13" font-weight="600" fill="#1f77b4">?</text>
+      <text x="220" y="156" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#1f77b4">next</text>
+      <rect x="10" y="34" width="189" height="40" rx="6" fill="#FFFFFF" stroke="#1f77b4" stroke-width="1.5"/>
+      <text x="104.5" y="59" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="14" font-weight="600" fill="#1C2230">transformer</text>
+      <line x1="22" y1="116" x2="22" y2="77" stroke="#D9DEE6" stroke-width="1.2"/>
+      <line x1="55" y1="116" x2="55" y2="77" stroke="#D9DEE6" stroke-width="1.2"/>
+      <line x1="88" y1="116" x2="88" y2="77" stroke="#D9DEE6" stroke-width="1.2"/>
+      <line x1="121" y1="116" x2="121" y2="77" stroke="#D9DEE6" stroke-width="1.2"/>
+      <line x1="154" y1="116" x2="154" y2="77" stroke="#D9DEE6" stroke-width="1.2"/>
+      <line x1="187" y1="116" x2="187" y2="77" stroke="#D9DEE6" stroke-width="1.2"/>
+      <text x="209" y="48" font-family="'Source Sans 3', sans-serif" font-size="12" fill="#4F596C">Δ</text>
+      <path d="M208 53 H202" stroke="#4F596C" stroke-width="1.2" marker-end="url(#gl-soft)"/>
+      <path d="M199 62 H212 Q220 62 220 70 V113" stroke="#1f77b4" stroke-width="1.5" fill="none" marker-end="url(#gl-c0)"/>
+      <text x="226" y="92" font-family="'Source Sans 3', sans-serif" font-size="11.5" fill="#1f77b4">p(excited)</text>
+    </svg>
+        <p>A small transformer writes each photo one atom at a time, trained by maximum
+        likelihood on the photos alone. The chain is solved exactly on the side, to score it.</p>
+      </div>
+      <div>
+        <p class="plot-title">The result</p>
+        <svg viewBox="0 0 300 190" role="img" aria-label="KL divergence from the exact distribution on a log scale. The transformer's curve stays one to two orders of magnitude below the histogram's at every Δ, including inside the grey band where it had no photos.">
+      <rect x="103.7" y="22" width="31.0" height="118" fill="#8A93A6" opacity="0.18"/>
+      <text x="119.1" y="17" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#4F596C">no photos</text>
+      <line x1="34" y1="140" x2="292" y2="140" stroke="#4F596C" stroke-width="1"/>
+      <line x1="34.0" y1="140" x2="34.0" y2="144" stroke="#4F596C"/>
+      <text x="34.0" y="156" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#4F596C">−1</text>
+      <line x1="85.6" y1="140" x2="85.6" y2="144" stroke="#4F596C"/>
+      <text x="85.6" y="156" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#4F596C">0</text>
+      <line x1="137.2" y1="140" x2="137.2" y2="144" stroke="#4F596C"/>
+      <text x="137.2" y="156" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#4F596C">1</text>
+      <line x1="188.8" y1="140" x2="188.8" y2="144" stroke="#4F596C"/>
+      <text x="188.8" y="156" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#4F596C">2</text>
+      <line x1="240.4" y1="140" x2="240.4" y2="144" stroke="#4F596C"/>
+      <text x="240.4" y="156" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#4F596C">3</text>
+      <line x1="292.0" y1="140" x2="292.0" y2="144" stroke="#4F596C"/>
+      <text x="292.0" y="156" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#4F596C">4</text>
+      <text x="163.0" y="171" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="11.5" fill="#4F596C">detuning Δ</text>
+      <text x="29" y="143.5" text-anchor="end" font-family="'Source Sans 3', sans-serif" font-size="10" fill="#4F596C">10⁻⁵</text>
+      <line x1="34" y1="140.0" x2="292" y2="140.0" stroke="#D9DEE6" stroke-width="0.8"/>
+      <text x="29" y="119.9" text-anchor="end" font-family="'Source Sans 3', sans-serif" font-size="10" fill="#4F596C">10⁻⁴</text>
+      <line x1="34" y1="116.4" x2="292" y2="116.4" stroke="#D9DEE6" stroke-width="0.8"/>
+      <text x="29" y="96.3" text-anchor="end" font-family="'Source Sans 3', sans-serif" font-size="10" fill="#4F596C">10⁻³</text>
+      <line x1="34" y1="92.8" x2="292" y2="92.8" stroke="#D9DEE6" stroke-width="0.8"/>
+      <text x="29" y="72.7" text-anchor="end" font-family="'Source Sans 3', sans-serif" font-size="10" fill="#4F596C">10⁻²</text>
+      <line x1="34" y1="69.2" x2="292" y2="69.2" stroke="#D9DEE6" stroke-width="0.8"/>
+      <text x="29" y="49.1" text-anchor="end" font-family="'Source Sans 3', sans-serif" font-size="10" fill="#4F596C">10⁻¹</text>
+      <line x1="34" y1="45.6" x2="292" y2="45.6" stroke="#D9DEE6" stroke-width="0.8"/>
+      <text x="29" y="25.5" text-anchor="end" font-family="'Source Sans 3', sans-serif" font-size="10" fill="#4F596C">1</text>
+      <line x1="34" y1="22.0" x2="292" y2="22.0" stroke="#D9DEE6" stroke-width="0.8"/>
+      <path d="M34.0 53.8 L36.6 53.7 L39.2 53.6 L41.7 51.9 L44.3 52.5 L46.9 52.4 L49.5 52.4 L52.1 52.3 L54.6 51.8 L57.2 51.5 L59.8 50.3 L62.4 49.9 L65.0 51.1 L67.5 49.7 L70.1 50.9 L72.7 50.9 L75.3 50.8 L77.9 48.6 L80.4 50.5 L83.0 51.1 L85.6 50.6 L88.2 50.7 L90.8 50.7 L93.3 50.7 L95.9 51.1 L98.5 49.4 L101.1 50.6 L103.7 46.9 L106.2 41.1 L108.8 35.2 L111.4 30.2 L114.0 26.0 L116.6 22.8 L119.1 29.1 L121.7 33.1 L124.3 37.4 L126.9 42.0 L129.5 46.9 L132.0 51.7 L134.6 55.8 L137.2 57.9 L139.8 57.3 L142.4 58.7 L144.9 58.3 L147.5 60.0 L150.1 59.9 L152.7 61.3 L155.3 60.7 L157.8 62.2 L160.4 62.2 L163.0 63.3 L165.6 63.7 L168.2 63.6 L170.7 64.1 L173.3 67.9 L175.9 68.0 L178.5 65.3 L181.1 66.0 L183.6 67.0 L186.2 67.2 L188.8 66.6 L191.4 66.9 L194.0 67.8 L196.5 68.1 L199.1 67.9 L201.7 68.6 L204.3 68.0 L206.9 68.4 L209.4 69.5 L212.0 69.8 L214.6 71.0 L217.2 71.7 L219.8 71.0 L222.3 71.0 L224.9 73.3 L227.5 73.6 L230.1 64.2 L232.7 74.5 L235.2 75.2 L237.8 75.4 L240.4 75.1 L243.0 69.3 L245.6 70.1 L248.1 70.6 L250.7 78.4 L253.3 78.8 L255.9 79.6 L258.5 71.9 L261.0 72.8 L263.6 67.7 L266.2 68.4 L268.8 69.0 L271.4 77.5 L273.9 77.9 L276.5 72.2 L279.1 72.8 L281.7 75.4 L284.3 73.1 L286.8 73.4 L289.4 72.2 L292.0 72.7" stroke="#ff7f0e" stroke-width="1.6" stroke-dasharray="5 3" fill="none"/>
+      <path d="M34.0 107.2 L36.6 108.5 L39.2 109.5 L41.7 110.4 L44.3 111.0 L46.9 111.5 L49.5 111.7 L52.1 111.7 L54.6 111.4 L57.2 110.9 L59.8 110.3 L62.4 109.5 L65.0 108.7 L67.5 107.8 L70.1 107.0 L72.7 106.1 L75.3 105.3 L77.9 104.4 L80.4 103.4 L83.0 102.3 L85.6 100.8 L88.2 99.0 L90.8 97.0 L93.3 95.0 L95.9 92.9 L98.5 90.3 L101.1 86.7 L103.7 81.7 L106.2 75.8 L108.8 70.1 L111.4 65.7 L114.0 63.1 L116.6 62.5 L119.1 63.8 L121.7 66.8 L124.3 71.1 L126.9 76.2 L129.5 81.5 L132.0 86.7 L134.6 91.5 L137.2 95.5 L139.8 98.5 L142.4 100.7 L144.9 102.0 L147.5 102.9 L150.1 103.6 L152.7 104.1 L155.3 104.7 L157.8 105.3 L160.4 105.8 L163.0 106.3 L165.6 106.5 L168.2 106.6 L170.7 106.6 L173.3 106.6 L175.9 106.7 L178.5 107.0 L181.1 107.5 L183.6 108.2 L186.2 108.9 L188.8 109.7 L191.4 110.5 L194.0 111.1 L196.5 111.6 L199.1 111.9 L201.7 111.9 L204.3 111.8 L206.9 111.5 L209.4 111.2 L212.0 110.8 L214.6 110.5 L217.2 110.2 L219.8 110.0 L222.3 109.9 L224.9 109.8 L227.5 109.9 L230.1 110.0 L232.7 110.1 L235.2 110.3 L237.8 110.6 L240.4 110.9 L243.0 111.2 L245.6 111.6 L248.1 111.9 L250.7 112.2 L253.3 112.5 L255.9 112.7 L258.5 112.9 L261.0 113.1 L263.6 113.2 L266.2 113.2 L268.8 113.2 L271.4 113.1 L273.9 113.0 L276.5 112.9 L279.1 112.8 L281.7 112.7 L284.3 112.7 L286.8 112.8 L289.4 112.8 L292.0 112.7" stroke="#1f77b4" stroke-width="2" fill="none"/>
+      <text x="168.2" y="50.8" font-family="'Source Sans 3', sans-serif" font-size="11.5" fill="#B35900">histogram</text>
+      <text x="168.2" y="132.9" font-family="'Source Sans 3', sans-serif" font-size="11.5" fill="#1f77b4">transformer</text>
+      <text x="29" y="12" text-anchor="end" font-family="'Source Sans 3', sans-serif" font-size="11" fill="#4F596C">KL</text>
+    </svg>
+        <p>Its KL from the exact answer stays far below a histogram of the same photos, even in
+        the band: fidelity 0.990 at the worst point, right at the transition.</p>
+      </div>
+    </div>
+  </figure>
+
+  <figure class="wide stream" id="fig-stream">
+    <div class="controls">
+      <label>Detuning <input id="hero-d" type="range" min="-1" max="5" step="0.05" value="0.6" aria-describedby="hero-tag"></label>
+      <span class="readout" id="hero-dv">Δ = 0.60</span>
+      <span class="tag" id="hero-tag"></span>
+      <span class="seg" role="group" aria-label="Chain length"><button id="hero-n15" type="button" aria-pressed="true">15 atoms</button><button id="hero-n25" type="button" aria-pressed="false">25 atoms</button></span>
+      <button id="hero-sweep" type="button" aria-pressed="false">Sweep Δ</button>
+      <button id="hero-play" type="button">Pause</button>
+    </div>
+    <canvas id="hero-canvas" aria-label="Rows of atoms: each row is one photo of a 15-atom chain generated by the transformer; violet atoms are excited."></canvas>
+    <figcaption><b>Figure 1.</b> The trained model, running in your browser: about 106,000
+    parameters, about a millisecond per photo. Each row is a new photo; violet atoms
+    are excited. There is a separate model for each chain length. Drag Δ or let it sweep. The tag says whether the model had
+    any training photos at that Δ.</figcaption>
+  </figure>
+
+  <div class="stats wide" id="stats">
+    <div><div class="v">0.9991</div><div class="l">lowest fidelity with the exact state, at the 42 Δ values with training photos</div></div>
+    <div><div class="v">0.990</div><div class="l">lowest fidelity across the phase transition, where it had no photos at all</div></div>
+    <div><div class="v">≈ 90×</div><div class="l">smaller KL divergence than counting the same 10,000 photos per Δ</div></div>
+    <div><div class="v">0.998</div><div class="l">lowest trained fidelity at 25 atoms, where 90 % of the probability is on photos never seen</div></div>
+  </div>
+
+  <h2 id="s-question">The question</h2>
+  <p>A Rydberg quantum simulator holds a row of atoms in laser tweezers
+  (<a href="https://arxiv.org/abs/1707.04344">Bernien et al. 2017</a>). A laser can push
+  each atom into a Rydberg state, an orbit so large that the atom repels its neighbors
+  strongly enough to stop them from being excited too. Each run ends with a photo: every
+  atom is either excited (1) or not (0). Repeat the run and the photo changes, because
+  each photo is a quantum measurement. So what the machine really produces is a
+  probability distribution over strings of 0s and 1s, and that distribution depends on
+  the laser detuning $\Delta$.</p>
+  <p>RydbergGPT (<a href="https://arxiv.org/abs/2405.21052">Fitzek et al. 2024</a>) trains a
+  transformer on such photos with the Hamiltonian's parameters as input, so it can make
+  photos for settings nobody measured. I built a small, fully checkable version of that
+  idea and asked how well it works where it matters most: I hide <em>all</em> the photos from
+  a window of $\Delta$ right across the quantum phase transition, and ask the model to fill
+  it in. With 15 atoms there are only 1,597 possible photos, the exact probability of
+  each one is known, and "how well" has a number.</p>
+
+  <figure class="wide" id="fig-flow">
+    <div class="flow-wrap">
+  <svg viewBox="0 0 960 244" role="img" aria-labelledby="flow-t"><title id="flow-t">How the pieces fit: the exact ground state gives the photos and the answer key. Photos train the transformer, whose state √q is scored exactly against the answer key, as are two baselines built from the same photos.</title>
+    <defs><marker id="fa-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1C2230"/></marker><marker id="fa-soft" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4F596C"/></marker><marker id="fa-c0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f77b4"/></marker><marker id="fa-c1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#ff7f0e"/></marker></defs>
+    <rect x="0.75" y="76" width="170.5" height="84" rx="6" fill="#FFFFFF" stroke="#1C2230" stroke-width="1.5"/>
+    <text x="86.0" y="103" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="15" font-weight="600" fill="#1C2230">Exact ground state</text>
+    <text x="86.0" y="126" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="12.5" fill="#4F596C">Lanczos in the blockade</text>
+    <text x="86.0" y="144" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="12.5" fill="#4F596C">basis, 15 and 25 atoms</text>
+    <rect x="197.6" y="76" width="170.8" height="84" rx="6" fill="#FFFFFF" stroke="#4F596C" stroke-width="1.2"/>
+    <text x="283.0" y="103" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="15" font-weight="600" fill="#1C2230">Photos</text>
+    <text x="283.0" y="126" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="12.5" fill="#4F596C">10,000 at each of 42 Δ,</text>
+    <text x="283.0" y="144" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="12.5" fill="#4F596C">none for 0.3 &lt; Δ &lt; 1.0</text>
+    <rect x="394.75" y="76" width="170.5" height="84" rx="6" fill="#FFFFFF" stroke="#1f77b4" stroke-width="1.5"/>
+    <text x="480.0" y="103" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="15" font-weight="600" fill="#1C2230">Transformer</text>
+    <text x="480.0" y="126" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="12.5" fill="#4F596C">maximum likelihood,</text>
+    <text x="480.0" y="144" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="12.5" fill="#4F596C">105,601 parameters</text>
+    <rect x="591.75" y="76" width="170.5" height="84" rx="6" fill="#FFFFFF" stroke="#1f77b4" stroke-width="1.5"/>
+    <text x="677.0" y="103" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="15" font-weight="600" fill="#1C2230">Model state √q</text>
+    <text x="677.0" y="126" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="12.5" fill="#4F596C">q(x | Δ) at any Δ,</text>
+    <text x="677.0" y="144" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="12.5" fill="#4F596C">drawn atom by atom</text>
+    <rect x="789.1" y="76" width="169.8" height="84" rx="6" fill="#FFFFFF" stroke="#1C2230" stroke-width="2.2"/>
+    <text x="874.0" y="103" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="15" font-weight="600" fill="#1C2230">Exact scores</text>
+    <text x="874.0" y="126" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="12.5" fill="#4F596C">KL, fidelity, energy,</text>
+    <text x="874.0" y="144" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="12.5" fill="#4F596C">entanglement</text>
+    <path d="M174 118.0 H194" stroke="#4F596C" stroke-width="1.5" fill="none" marker-end="url(#fa-soft)"/>
+    <path d="M371 118.0 H391" stroke="#4F596C" stroke-width="1.5" fill="none" marker-end="url(#fa-soft)"/>
+    <path d="M568 118.0 H588" stroke="#1f77b4" stroke-width="1.5" fill="none" marker-end="url(#fa-c0)"/>
+    <path d="M765 118.0 H785" stroke="#1f77b4" stroke-width="1.5" fill="none" marker-end="url(#fa-c0)"/>
+    <path d="M86.0 76 V38 Q86.0 30 94.0 30 H866.0 Q874.0 30 874.0 38 V73" stroke="#1C2230" stroke-width="1.5" stroke-dasharray="6 4" fill="none" marker-end="url(#fa-ink)"/>
+    <text x="480.0" y="21" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="13" fill="#4F596C">exact p(x | Δ) for every allowed photo: the answer key, never shown to the model</text>
+    <rect x="394.75" y="182" width="367.5" height="52" rx="6" fill="#FFFFFF" stroke="#ff7f0e" stroke-width="1.5"/>
+    <text x="578.5" y="204" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="14" font-weight="600" fill="#1C2230">Baselines from the same photos</text>
+    <text x="578.5" y="223" text-anchor="middle" font-family="'Source Sans 3', sans-serif" font-size="12.5" fill="#4F596C">a histogram, and a product of independent atoms</text>
+    <path d="M283.0 160 V200 Q283.0 208 291.0 208 H391" stroke="#4F596C" stroke-width="1.5" fill="none" marker-end="url(#fa-soft)"/>
+    <path d="M763 208 H866.0 Q874.0 208 874.0 200 V163" stroke="#ff7f0e" stroke-width="1.5" fill="none" marker-end="url(#fa-c1)"/>
+  </svg>
+    </div>
+    <figcaption><b>How the pieces fit.</b> One exact solver supplies both the photos and the
+    answer key. The transformer and the two baselines see only the photos, and every score
+    compares them with the exact state, summed over all allowed photos: at the trained Δ,
+    across the held-out window, for three gap widths, at 25 atoms, and past the training
+    range. The solver and the trained model also run in this page, which is why the figures
+    below are live.</figcaption>
+  </figure>
+
+  <h2 id="s-physics">The physics</h2>
+  <figure class="wide" id="fig-blockade">
+    <svg id="chain-svg" role="group" aria-label="Eleven atoms in a row. Click an atom to excite it; a dashed circle, the blockade radius, appears around each excited atom."></svg>
+    <div class="blk-bar">
+      <p class="draw-read" data-read aria-live="polite"></p>
+      <span class="blk-buttons"><button data-dense type="button">Fill densest</button><button data-clear type="button">Clear</button></span>
+    </div>
+    <figcaption><b>Figure 2.</b> The blockade. Click an atom to excite it. An excited
+    atom (violet) shifts the energy of its neighbors inside the blockade radius (dashed)
+    so far that the laser cannot excite them (light violet). Here the spacing is set so
+    that neighbors can never both be excited, and atoms two sites apart do not interact.</figcaption>
+  </figure>
+
+  <p>With the blockade built in, each atom is a qubit and the Hamiltonian is</p>
+  $$H = -\frac{\Omega}{2}\sum_{i} \sigma^x_i \;-\; \Delta \sum_{i} n_i ,$$
+  <p>acting only on strings with no two neighboring 1s. The first term is the laser
+  (strength $\Omega = 1$ sets the energy unit), which flips atoms; the second makes
+  excitations cheap when $\Delta > 0$. Far below zero every atom stays 0. Far above, the
+  chain fills as densely as the blockade allows: 1010…101. Strings with no two
+  neighboring 1s are counted by Fibonacci numbers, $F(N{+}2)$: 1,597 for $N = 15$ and
+  196,418 for $N = 25$.</p>
+  <p>In between there is a quantum phase transition, in the 2D Ising class, at
+  $\Delta_c = 0.654\,\Omega$ for an infinite chain
+  (<a href="https://arxiv.org/abs/cond-mat/0309438">Fendley, Sengupta and Sachdev 2004</a>).
+  My exact solver brackets it at 0.631–0.684 from crossings of finite chains with 11 to 23
+  atoms. For 15 atoms the transition features sit at $\Delta \approx$ 0.5–0.65.</p>
+
+  <figure class="wide" id="fig-exact">
+    <div class="plots-3">
+      <div><p class="plot-title">Order: staggered occupation ⟨M²⟩</p><div class="plot" id="p-m2"></div></div>
+      <div><p class="plot-title">Randomness of a photo: entropy S</p><div class="plot" id="p-s"></div></div>
+      <div><p class="plot-title">Half-chain entanglement entropy</p><div class="plot" id="p-ent"></div></div>
+    </div>
+    <figcaption><b>Figure 3.</b> Where the transition shows up, from the exact ground
+    state of 15 atoms. Order turns on, the photos become less random, the entanglement
+    peaks. Grey band: the window of $\Delta$ the model gets no photos from.</figcaption>
+  </figure>
+
+  <h3 id="h-photos">Why photos are enough here</h3>
+  <p>A photo of string $x$ happens with probability $p(x\mid\Delta) = |\langle x|\psi_0(\Delta)\rangle|^2$.
+  Photos in one basis usually lose the phases of the wavefunction. Here they don't:
+  every off-diagonal element of $H$ is $\le 0$, so the ground state has all amplitudes
+  $\ge 0$ (Perron–Frobenius) and $\psi(x) = \sqrt{p(x)}$. A model that learns $p$ from
+  photos therefore knows the whole quantum state. That gives tests the model never
+  trained on: its energy, $\langle\sigma^x\rangle$, its overlap with the true state, and
+  its entanglement.</p>
+
+  <h2 id="s-model">The model</h2>
+  <p>The model writes the probability of a photo one atom at a time,</p>
+  $$p_\theta(x \mid \Delta) = \prod_{i=1}^{N} p_\theta(x_i \mid x_1, \dots, x_{i-1}, \Delta),$$
+  <p>and each factor is a single yes/no probability. A decoder-only transformer computes
+  them, built like a small language model: the tokens are atoms, attention only looks
+  back along the chain, and $\Delta$ enters through a small network whose output is added
+  at every position. Two blocks, width 64, four heads, 105,601 parameters, written out
+  by hand in PyTorch. Sampling is exact: draw the first atom, feed it back, draw the
+  next. No Markov chain.</p>
+
+  <figure class="wide panel" id="fig-draw">
+    <div class="controls">
+      <label>Detuning <input data-delta type="range" min="-1" max="5" step="0.05" value="0.6"></label>
+      <span class="readout" data-dv>Δ = 0.60</span>
+      <span class="tag"></span>
+      <button data-step type="button">Next atom</button>
+      <button data-run type="button">Draw a photo</button>
+    </div>
+    <svg class="draw-svg" role="img" aria-label="Fifteen atoms drawn one at a time. Above each atom, two bars: the exact probability that it is excited (black) and the transformer's (blue). Below, the attention weights of the transformer's eight heads at the current atom."></svg>
+    <p class="draw-read" data-read-atom aria-live="polite"></p>
+    <p class="draw-read" data-read-photo aria-live="polite"></p>
+    <div class="key"><span class="k-exact band-solid">exact, given the atoms already drawn</span><span class="k-model band-solid">transformer</span></div>
+    <figcaption><b>Figure 4.</b> The transformer drawing one photo, live. At each atom it
+    gives a probability of "excited" (blue), and the exact ground state gives its own,
+    for the same atoms already drawn (black). After an excited atom both drop to
+    nearly zero: the model was never told about the blockade, it learned it from photos.
+    The bottom rows show how much each of the eight attention heads looks at each earlier
+    atom when choosing the current one.</figcaption>
+  </figure>
+  <p>Training is maximum likelihood on 10,000 photos at each of 42 values of $\Delta$,
+  never on the exact probabilities. The loss has a known floor. Cross-entropy is the
+  photo entropy plus the KL divergence,</p>
+  $$\mathbb{E}_{x\sim p}\left[-\log p_\theta(x\mid\Delta)\right] = S(\Delta) + \mathrm{KL}(p \,\|\, p_\theta),$$
+  <p>so the best possible loss is $S$, and the gap above it is exactly how wrong the
+  model is.</p>
+
+  <figure class="wide" id="fig-train">
+    <div class="plots-2">
+      <div><p class="plot-title">Validation loss above the entropy floor</p><div class="plot" id="p-loss"></div></div>
+      <div><p class="plot-title">Exact KL divergence during training</p><div class="plot" id="p-klep"></div></div>
+    </div>
+    <div class="key"><span class="k-model">trained Δ</span><span class="k-red">held-out window (never trained on)</span><span class="k-gap">3 seeds, one line each</span></div>
+    <figcaption><b>Figure 5.</b> Training, 40 epochs, three seeds, 8 minutes on a laptop
+    GPU. Left: validation loss minus the floor $S$; it is noisy because 2,000 validation
+    photos per $\Delta$ give a loss to about ±0.007. Right: the exact KL, summed over all
+    1,597 photos, which only the scoring code sees. One epoch in, the model already beats
+    a histogram of its own training photos (KL 0.026).</figcaption>
+  </figure>
+
+  <p>Two simple models that also use only photos serve as baselines. The
+  <strong>histogram</strong> counts how often each photo appears (with smoothing tuned on
+  validation photos). The <strong>product</strong> model treats atoms as independent, each with
+  its own probability of being excited. It gets every atom's average right and every
+  correlation wrong, and it puts probability on photos the blockade forbids.</p>
+
+  <h2 id="s-try">Try it</h2>
+  <p>Pick any $\Delta$. Your browser computes the exact ground state (Lanczos on the
+  1,597 × 1,597 Hamiltonian) and the transformer's probability of every allowed photo
+  (about 4,000 transformer steps along the tree of prefixes), then compares them.</p>
+
+  <figure class="wide" id="fig-tree">
+    <div class="controls">
+      <label>Detuning <input data-delta type="range" min="-1" max="5" step="0.05" value="0.6"></label>
+      <span class="readout" data-dv>Δ = 0.60</span>
+      <span class="tag"></span>
+      <button data-sweep type="button" aria-pressed="false">Sweep Δ</button>
+      <span class="busy" data-busy aria-live="polite"></span>
+    </div>
+    <canvas class="tree-canvas" aria-label="Two stacked trees of probability, exact on top and transformer below. Each column is one atom; each block is one way the atoms so far can come out, with height equal to its probability; violet blocks end in an excited atom."></canvas>
+    <p class="draw-read" data-read aria-live="polite"></p>
+    <div class="key"><span class="k-violet band-solid">ends in an excited atom</span><span class="k-off band-solid">ends in an atom that is not excited</span></div>
+    <figcaption><b>Figure 6.</b> Where the probability goes: the chain rule
+    $p(x) = p(x_1)\,p(x_2 \mid x_1)\cdots$ drawn for all 1,597 photos. Column $t$ has one
+    block for each way atoms 1 to $t$ can come out, as tall as its probability, and each
+    block splits in two in the next column. After a violet block the next one never
+    splits: that is the blockade. If the model were wrong, the two trees would not line
+    up. Sweep $\Delta$ to watch the probability collapse onto 1010…101.</figcaption>
+  </figure>
+  <figure class="wide panel lab" id="lab">
+    <div class="controls">
+      <label>Detuning <input id="lab-d" type="range" min="-1" max="5" step="0.05" value="0.6"></label>
+      <span class="readout" id="lab-dv">Δ = 0.60</span>
+      <span class="tag" id="lab-tag"></span>
+      <span class="busy" id="lab-busy" aria-live="polite"></span>
+    </div>
+    <div class="lab-scores" id="lab-scores" aria-live="polite"></div>
+    <div class="lab-grid">
+      <div>
+        <p class="plot-title">The ten most likely photos</p>
+        <div id="lab-top"></div>
+        <div class="key"><span class="k-exact">exact</span><span class="k-model">transformer</span></div>
+      </div>
+      <div>
+        <p class="plot-title">Excitation probability of each atom</p>
+        <div class="plot" id="lab-n"></div>
+        <div class="key"><span class="k-exact dash">exact</span><span class="k-model dot">transformer</span></div>
+        <div class="lab-photos">
+          <div><p class="plot-title">Drawn from the exact state</p><canvas id="lab-real"></canvas></div>
+          <div><p class="plot-title">Drawn by the transformer</p><canvas id="lab-fake"></canvas></div>
+        </div>
+        <button id="lab-redraw" type="button">Draw new photos</button>
+      </div>
+    </div>
+    <figcaption><b>Figure 7.</b> Live comparison. KL and fidelity are sums over all 1,597
+    allowed photos; the energy is that of the model's state $\sqrt{q}$, which no part of
+    training saw. "Leak" is the probability the model puts on photos the blockade
+    forbids. The same numbers come out of the Python scoring code.</figcaption>
+  </figure>
+
+  <h2 id="s-results">Results</h2>
+  <h3 id="s-trained">Where it had photos, it beats counting them</h3>
+  <figure class="wide" id="fig-trained">
+    <div class="plots-2">
+      <div><p class="plot-title">KL divergence from the exact distribution</p><div class="plot" id="p-tr-kl"></div></div>
+      <div><p class="plot-title">Fidelity with the exact state</p><div class="plot" id="p-tr-f"></div></div>
+    </div>
+    <div class="key"><span class="k-model">transformer (3 seeds)</span><span class="k-hist dot">histogram of the photos</span><span class="k-prod dot">product of single atoms</span></div>
+    <figcaption><b>Figure 8.</b> Scores at the 42 values of $\Delta$ with 10,000 training
+    photos each. The transformer beats both baselines at every one of them.</figcaption>
+  </figure>
+  <p>Trained on the same 10,000 photos per $\Delta$, the transformer's KL averages 0.0003,
+  against 0.026 for the histogram of those photos: about 90 times better than counting.
+  It does this by sharing what it learns across neighboring $\Delta$ and along the chain.
+  Its fidelity is at least 0.9991 at every trained $\Delta$, and the energy of its state is within
+  0.03 % of the exact ground energy (the histogram is off by up to 5 %). At most 3 in
+  10,000 of its photos break the blockade, which it was never told about.</p>
+
+  <h3 id="s-heldout">Across the phase transition, with no photos at all</h3>
+  <figure class="wide" id="fig-heldout">
+    <div class="plots-2">
+      <div><p class="plot-title">KL divergence from the exact distribution</p><div class="plot" id="p-ho-kl"></div></div>
+      <div><p class="plot-title">Fidelity with the exact state</p><div class="plot" id="p-ho-f"></div></div>
+    </div>
+    <div class="key"><span class="k-model">transformer (3 seeds)</span><span class="k-prod dash">product, each atom interpolated in Δ</span><span class="k-hist dash">histogram of the nearest trained Δ</span><span class="k-gap band">no photos</span></div>
+    <figcaption><b>Figure 9.</b> The main result. Every model is scored on a 0.05 grid.
+    The grey band from 0.35 to 0.95 had no photos; dashed lines mark three single held-out
+    values; beyond 4 the model extrapolates. The baselines get photos only from trained
+    $\Delta$ values.</figcaption>
+  </figure>
+  <p>Inside the window the transformer's KL rises to 0.019 (fidelity 0.990) at
+  $\Delta = 0.6$, right where the 15-atom transition sits, and falls back to its trained
+  level by 1.0. That is about 30 to 50 times better than the histogram there (and 50 to 200 times
+  better than the product model), and its worst
+  held-out point is still better than the histogram is at trained values on the
+  disordered side. The way it misses is physical: its ⟨M²⟩ sits slightly below the exact
+  curve inside the window (Figure 10), so it guesses a transition a little later or broader than
+  the real one. Past the training range it fails, as expected: at $\Delta = 5$ the three
+  seeds disagree (KL 0.001 to 0.035), and the product model held at its $\Delta = 4$
+  values does better.</p>
+
+  <h3 id="h-widths">How wide can the gap be?</h3>
+  <figure class="wide" id="fig-widths">
+    <div class="plots-2">
+      <div><p class="plot-title">KL divergence, three widths of the gap</p><div class="plot" id="p-w-kl"></div></div>
+      <div><p class="plot-title">Order parameter ⟨M²⟩ inside the gap</p><div class="plot" id="p-w-m2"></div></div>
+    </div>
+    <div class="key" id="key-widths"></div>
+    <figcaption><b>Figure 10.</b> Retrained from scratch with the photos removed from a
+    narrower and a wider window, three seeds each. "Gap" is the distance between the
+    nearest trained values on either side.</figcaption>
+  </figure>
+  <p id="txt-widths">The worst point is always at the transition, wherever the gap ends,
+  and each wider gap multiplies the error there by about six, then five: KL 0.003, 0.019,
+  0.096 for gaps of 0.4, 0.7 and 1.1. With a gap of 0.7 the fidelity stays at about 0.99
+  (worst 0.9898). At 1.1 it drops to 0.95 and the three seeds disagree by a factor of two. The
+  order parameter shows how it fails: with no data from 0.2 to 1.1 the model guesses a
+  transition that turns on later and more slowly than the real one. It still has the
+  right shape, and it is still ten times better than the interpolated product model,
+  which cannot represent the correlations at any gap width.</p>
+
+  <h3 id="h-n25">25 atoms: where counting fails</h3>
+  <figure class="wide" id="fig-n25">
+    <div class="plots-2">
+      <div><p class="plot-title">KL divergence, N = 25</p><div class="plot" id="p-25-kl"></div></div>
+      <div><p class="plot-title">Probability on photos never seen in training</p><div class="plot" id="p-25-un"></div></div>
+    </div>
+    <div class="key"><span class="k-model">transformer, N = 25 (3 seeds)</span><span class="k-hist dot">histogram</span><span class="k-prod dot">product</span><span class="k-gap band">no photos</span></div>
+    <figcaption><b>Figure 11.</b> The same pipeline at 25 atoms: 196,418 possible photos,
+    still 10,000 training photos per $\Delta$, still the same model size. The exact
+    distribution is still computable, so every score is still exact.</figcaption>
+  </figure>
+  <p id="txt-n25">At 25 atoms there are 196,418 possible photos and still only 10,000
+  training photos per $\Delta$. Near $\Delta = 0.3$, 90 % of the exact probability sits on
+  photos that never appear in training, so a histogram can only spread its smoothing
+  over them: its fidelity falls to 0.6–0.8 on the disordered side, and its KL averages
+  0.31. The transformer, with the same photos and the same size, averages KL 0.0005
+  and never drops below fidelity 0.998 where it had photos. It has learned rules (the
+  blockade, the domain walls, how both change with $\Delta$), not a list.</p>
+  <p>The gap across the transition is harder at 25 atoms: the worst KL there is 0.10
+  (fidelity 0.95), against 0.019 for 15 atoms, and the seeds disagree more. A longer
+  chain has a sharper transition, so the same gap hides more change. That is the
+  finite-size face of a critical point.</p>
+
+  <h3 id="h-ent">Entanglement from photos alone</h3>
+  <p>Because the state is $\psi = \sqrt{q}$, the photos also fix how entangled the two
+  halves of the chain are. Cut the chain between any two atoms and write the state as
+  $\psi = \sum_k \lambda_k\, |L_k\rangle |R_k\rangle$ (the Schmidt decomposition); the
+  entanglement entropy is $S = -\sum_k \lambda_k^2 \log \lambda_k^2$. Nothing about this
+  was in the training.</p>
+  <figure class="wide panel" id="fig-cut">
+    <div class="controls">
+      <label>Detuning <input data-delta type="range" min="-1" max="5" step="0.05" value="0.3"></label>
+      <span class="readout" data-dv>Δ = 0.30</span>
+      <span class="tag"></span>
+    </div>
+    <svg class="cut-svg" role="group" aria-label="Fifteen atoms, shaded by how often each is excited, with a dashed cut between two of them. Drag to move the cut."></svg>
+    <p class="draw-read" data-read aria-live="polite"></p>
+    <div class="plots-2">
+      <div><p class="plot-title">Schmidt weights across this cut</p><div class="plot" data-plot-l></div></div>
+      <div><p class="plot-title">Entanglement at every cut</p><div class="plot" data-plot-s></div></div>
+    </div>
+    <div class="key"><span class="k-exact dash">exact ground state</span><span class="k-model dot">transformer state √q</span></div>
+    <figcaption><b>Figure 12.</b> Drag the dashed cut along the 15-atom chain, or focus it
+    and use the arrow keys. Atoms are shaded by how often they are excited. The Schmidt
+    weights are computed in your browser from the exact state and from the transformer's
+    probabilities, for any $\Delta$. The transformer gets the large weights, which carry
+    almost all of the entanglement. Its small weights are hundreds to millions of times
+    too large, because they come from its small errors, but they add almost nothing to
+    $S$.</figcaption>
+  </figure>
+  <figure class="wide" id="fig-ent">
+    <div class="plots-2">
+      <div><p class="plot-title">Half-chain entanglement entropy, N = 25</p><div class="plot" id="p-e-d"></div></div>
+      <div><p class="plot-title" id="p-e-prof-t">Entanglement across every cut</p><div class="plot" id="p-e-prof"></div></div>
+    </div>
+    <div class="key"><span class="k-exact dash">exact ground state</span><span class="k-model">transformer state ψ = √q (3 seeds)</span><span class="k-gap band">no photos</span></div>
+    <figcaption><b>Figure 13.</b> The same comparison at 25 atoms, from the saved scores
+    of all three seeds: left, the entropy of a cut through the middle as $\Delta$ changes;
+    right, the entropy at every cut at $\Delta = 0.5$, where there were no photos.</figcaption>
+  </figure>
+  <p id="txt-ent">Where it had photos, the model's half-chain entanglement is within
+  1.5 % of the peak height, at both sizes. Inside the gap it gets the height of the peak
+  right (0.314 against 0.312 at 25 atoms) and puts the falling edge about 0.05 too late,
+  the same "transition a little later" as in the order parameter. At $\Delta = 0.5$,
+  with no photos, it even reproduces the even–odd zigzag of the entropy along the
+  chain, an effect of the open ends. The one bad point outside the gap is at $\Delta = 5$, past the
+  training range: the exact state there is almost a product state (entropy near 0), but
+  the model's state has 0.03 to 0.05. That is the same failed extrapolation as in
+  Figure 9, seen from another side.</p>
+
+  <h2 id="s-checks">How each step was checked</h2>
+  <p>The project ran in steps, each with a check that had to pass before the next
+  step. Some checks failed first; those are part of the record.</p>
+  <div class="table-wrap wide" id="tbl-checks">
+  <table id="checks">
+    <thead><tr><th>Step</th><th>Check</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Exact solver</td><td>basis size is Fibonacci for N = 5–25; matches the full 2¹⁰ space with a finite neighbor repulsion $V$ as $V\to\infty$; limits $\Delta = \pm 20$, $\Omega = 0$; all amplitudes ≥ 0; $\Delta_c$ bracketed</td><td><span class="pass">pass</span>, 6/6. The usual $N\cdot$gap crossing gave no crossing at all: with odd N and open ends the ordered state is unique, so it was dropped as an estimator.</td></tr>
+      <tr><td>Photos</td><td>KL of the photo histogram vs the exact expected value, as a function of the number of photos</td><td><span class="fail">failed first</span>: the textbook large-sample rule (seen − 1)/2M is off by 1.5× at 10⁴ photos because of long tails of rare strings. <span class="pass">pass</span> with the exact binomial expectation (worst |z| = 2.2).</td></tr>
+      <tr><td>Scoring</td><td>the exact distribution scored against itself gives KL = 0, F = 1, the exact energy; ⟨σˣ⟩ from √p equals ⟨ψ|σˣ|ψ⟩</td><td><span class="pass">pass</span>, errors below 4e−14</td></tr>
+      <tr><td>Training</td><td>validation loss reaches the entropy floor; KL &gt; 0 everywhere; the model's probabilities sum to 1 over all 32,768 strings; no train/validation gap</td><td><span class="pass">pass</span>, 9/9 over 3 seeds</td></tr>
+      <tr><td>Trained Δ</td><td>KL, fidelity, energy, blockade violations vs both baselines</td><td><span class="pass">pass</span>: F ≥ 0.9991, energy within 3e−4, violations ≤ 3e−4</td></tr>
+      <tr><td>Held-out Δ</td><td>scores across the window, at single points and beyond the range</td><td>worst window F 0.9898; extrapolation to Δ = 5 fails, as predicted</td></tr>
+      <tr id="row-widths"><td>Gap width</td><td>retrain with narrower and wider windows, 3 seeds each</td><td>worst KL 0.003 / 0.019 / 0.096 for gaps 0.4 / 0.7 / 1.1; F ≈ 0.99 up to a gap of 0.7</td></tr>
+      <tr id="row-n25"><td>N = 25</td><td>model vs histogram vs product, unseen probability</td><td><span class="pass">pass</span>: wins at 42/42 trained Δ; mean KL 0.0005 vs 0.31 (histogram)</td></tr>
+      <tr id="row-ent"><td>Entanglement</td><td>the Schmidt code equals a plain SVD of the full $2^{15}$ vector; model vs exact</td><td><span class="pass">pass</span> (diff 1e−15); model within 1.5 % of the peak at trained Δ, 21 % at worst in the gap</td></tr>
+      <tr><td>Browser</td><td>the JavaScript transformer's logits vs PyTorch on 100 photos; the JavaScript Lanczos and Schmidt code vs numpy</td><td><span class="pass">pass</span>: logits agree to 2e−5, probabilities to 5e−15, entropies to 6e−14</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="s-limits">Limits</h2>
+  <ul>
+    <li>Extrapolation fails. Asked about $\Delta$ beyond the training range, the seeds
+    disagree with each other and with the truth.</li>
+    <li>One dimension, nearest-neighbor blockade only. A real array has the $1/r^6$ tail,
+    which roughly doubles $\Delta_c$, and RydbergGPT works in 2D.</li>
+    <li>Exact checks need a small, positive state. At large sizes one has to compare
+    with quantum Monte Carlo or DMRG instead, as RydbergGPT does.</li>
+    <li>Apart from placing the gap across the transition on purpose, no result here
+    used the exact answer to choose anything: the model kept is the
+    last epoch, and baselines are tuned on validation photos only.</li>
+  </ul>
+
+  <h2 id="s-code">Code and references</h2>
+  <p>Everything is in
+  <a href="https://github.com/makotoyzc/COMP2026/tree/main/agentic/13_Generative_Models/Rydberg_Snapshots">Rydberg_Snapshots</a>:
+  <code>chain.py</code> (exact solver), <code>model.py</code> and <code>train.py</code> (the
+  transformer), <code>scores.py</code>, the <code>check*.py</code> scripts behind every number,
+  and <code>PLAN.md</code>, the step-by-step log with all the plots.</p>
+  <ul class="refs">
+    <li>M. Fitzek et al., RydbergGPT, <a href="https://arxiv.org/abs/2405.21052">arXiv:2405.21052</a> (2024).</li>
+    <li>J. Carrasquilla, G. Torlai, R. Melko and L. Aolita, Reconstructing quantum states with generative models, Nat. Mach. Intell. 1, 155 (2019), <a href="https://arxiv.org/abs/1810.10584">arXiv:1810.10584</a>.</li>
+    <li>H. Bernien et al., Probing many-body dynamics on a 51-atom quantum simulator, Nature 551, 579 (2017), <a href="https://arxiv.org/abs/1707.04344">arXiv:1707.04344</a>.</li>
+    <li>P. Fendley, K. Sengupta and S. Sachdev, Competing density-wave orders in a one-dimensional hard-boson model, Phys. Rev. B 69, 075106 (2004), <a href="https://arxiv.org/abs/cond-mat/0309438">arXiv:cond-mat/0309438</a>.</li>
+  </ul>
+</main>
+
+<footer class="site-foot">
+  Course: <a href="https://github.com/jimhalverson/COMP2026">PHYS 7321, Jim Halverson</a>.
+  <a href="../">All projects</a>.
+</footer>
+
+<!-- Talk mode (#talk): each slide states one claim and borrows one live figure from the
+     page above; talk.js moves the figure in and puts it back. -->
+<div id="talk" hidden>
+  <div class="bar" aria-hidden="true"><i></i></div>
+  <div class="slides">
+    <section class="slide title" data-part="problem" data-fig="fig-stream" tabindex="-1" aria-label="Title">
+      <h2>A transformer learns a quantum simulator's photos</h2>
+      <p class="say">PHYS 7321 Computational Physics, week 13 project on generative models. 8 December 2026.</p>
+      <p class="say">Each row is one photo of 15 atoms, drawn live by the model. Two excited atoms never touch.</p>
+    </section>
+
+    <section class="slide" data-part="problem" data-fig="fig-exact" tabindex="-1" aria-label="The physics">
+      <h2>The laser detuning Δ drives a quantum phase transition</h2>
+      $$H = -\frac{\Omega}{2}\sum_{i} \sigma^x_i \;-\; \Delta \sum_{i} n_i$$
+      <p class="say">Ω = 1, on strings with no two neighboring 1s. Below the transition the photos
+      are random; above it they lock into <span style="white-space: nowrap">1010…101</span>. The question: given photos only outside the
+      grey band, can a model learn the photos at every Δ, even across the transition?</p>
+    </section>
+
+    <section class="slide text" data-part="technique" tabindex="-1" aria-label="Why photos are enough">
+      <h2>Here the photos carry the whole quantum state</h2>
+      $$p(x\mid\Delta) = |\langle x|\psi_0(\Delta)\rangle|^2 \qquad\Longrightarrow\qquad \psi_0(x) = \sqrt{p(x\mid\Delta)}$$
+      <p class="say">Every off-diagonal element of $H$ is $\le 0$, so all amplitudes are
+      $\ge 0$ (Perron–Frobenius) and no phase is lost. A model $q$ learned from photos is
+      then a state $\sqrt{q}$, with an exact overlap:</p>
+      $$F = \Big(\sum_x \sqrt{p(x)\,q(x)}\Big)^2$$
+      <p class="say">With 15 atoms there are 1,597 strings, so every score in this talk is a
+      sum, not an estimate.</p>
+    </section>
+
+    <section class="slide fill" data-part="technique" data-fig="fig-draw" tabindex="-1" aria-label="The model">
+      <h2>The transformer writes a photo one atom at a time</h2>
+      $$p_\theta(x \mid \Delta) = \prod_{i=1}^{N} p_\theta(x_i \mid x_1, \dots, x_{i-1}, \Delta)$$
+      <p class="say">Atoms are the tokens and Δ is added at every position. 105,601 parameters, trained
+      by maximum likelihood on 10,000 photos at each of 42 values of Δ.</p>
+    </section>
+
+    <section class="slide" data-part="results" data-fig="fig-trained" tabindex="-1" aria-label="Trained detunings">
+      <h2>Where it had photos, it is about 90 times closer than counting them</h2>
+      <p class="say">Mean KL 0.0003, against 0.026 for a histogram of the same photos. Fidelity
+      at least 0.9991 at all 42 trained Δ, and the energy of √q within 0.03 %.</p>
+    </section>
+
+    <section class="slide" data-part="results" data-fig="fig-heldout" tabindex="-1" aria-label="Held-out detunings">
+      <h2>Across the transition, with no photos at all, fidelity stays near 0.99</h2>
+      <p class="say">No training photos between Δ = 0.3 and 1.0 (grey). The worst point is Δ = 0.6, right
+      at the 15-atom transition: KL 0.019, still 30 to 50 times better than the histogram
+      there. Past the training range it fails: at Δ = 5 the three seeds disagree.</p>
+    </section>
+
+    <section class="slide" data-part="results" data-fig="fig-n25" tabindex="-1" aria-label="25 atoms">
+      <h2>At 25 atoms counting fails, and the transformer does not</h2>
+      <p class="say">196,418 possible photos, still 10,000 per Δ, same model size. Near Δ = 0.3,
+      90 % of the probability is on photos never seen in training. Mean KL: histogram 0.31,
+      transformer 0.0005.</p>
+    </section>
+
+    <section class="slide" data-part="results" data-fig="fig-cut" tabindex="-1" aria-label="Entanglement">
+      <h2>The same photos give the entanglement, which was never trained</h2>
+      $$\psi = \sum_k \lambda_k\, |L_k\rangle |R_k\rangle, \qquad S = -\sum_k \lambda_k^2 \log \lambda_k^2$$
+      <p class="say">It gets the large Schmidt weights, which carry almost all of S: within
+      1.5 % of the peak wherever it had photos.</p>
+    </section>
+
+    <section class="slide text" tabindex="-1" aria-label="Summary">
+      <h2>What I take from this</h2>
+      <ul class="take">
+        <li>A 106,000-parameter transformer learns the rules of the chain, not a list of
+        photos: about 90 times closer than counting at 15 atoms, and at 25 atoms, where
+        counting fails, its fidelity stays above 0.998 wherever it had photos.</li>
+        <li>It fills in a phase transition it never saw at fidelity 0.99. The error grows
+        with the width of the gap, and it does not extrapolate past Δ = 4.</li>
+        <li>Because ψ = √p here, the photos fix the whole state: energy and entanglement
+        come for free, and every number is exact.</li>
+        <li>Next: two dimensions and the 1/r⁶ tail, where the checks have to come from
+        quantum Monte Carlo or DMRG.</li>
+      </ul>
+      <p class="say">Everything, live: <a href="./">makotoyzc.github.io/rydberg</a></p>
+    </section>
+
+    <section class="slide" data-fig="fig-widths" data-backup tabindex="-1" aria-label="Backup: gap width">
+      <h2>Widening the gap multiplies the worst error by about six, then five</h2>
+      <p class="say">Retrained with no photos over narrower and wider windows: worst KL 0.003,
+      0.019, 0.096 for gaps of 0.4, 0.7, 1.1. It always misses at the transition, and guesses
+      one that turns on later and more slowly.</p>
+    </section>
+
+    <section class="slide" data-fig="fig-train" data-backup tabindex="-1" aria-label="Backup: training">
+      <h2>Training is maximum likelihood, and the loss has a known floor</h2>
+      $$\mathbb{E}_{x\sim p}\left[-\log p_\theta(x\mid\Delta)\right] = S(\Delta) + \mathrm{KL}(p \,\|\, p_\theta)$$
+      <p class="say">10,000 photos at each of 42 values of Δ, 40 epochs, 3 seeds, 8 minutes on
+      a laptop GPU. The loss above the entropy floor S is exactly the KL divergence.</p>
+    </section>
+
+    <section class="slide" data-fig="fig-tree" data-backup tabindex="-1" aria-label="Backup: probability tree">
+      <h2>Exact and learned probabilities line up across all 1,597 photos</h2>
+      <p class="say">Each column is one atom. Each block is one way the atoms so far can come
+      out, as tall as its probability. Top: exact. Bottom: the transformer.</p>
+    </section>
+
+    <section class="slide" data-fig="fig-blockade" data-backup tabindex="-1" aria-label="Backup: the blockade">
+      <h2>Each run of the simulator ends in a photo, and the blockade shapes it</h2>
+      <p class="say">Every atom comes out excited (1) or not (0). An excited atom stops its
+      neighbors from being excited, so 15 atoms allow only 1,597 of the 32,768 possible photos.</p>
+    </section>
+
+    <section class="slide" data-fig="lab" data-backup tabindex="-1" aria-label="Backup: live lab">
+      <h2>Pick any Δ: the browser solves it exactly and scores the model</h2>
+    </section>
+
+    <section class="slide" data-fig="fig-ent" data-backup tabindex="-1" aria-label="Backup: entanglement at 25 atoms">
+      <h2>Entanglement at 25 atoms, also inside the gap</h2>
+      <p class="say">Peak height right (0.314 against 0.312), falling edge about 0.05 too late.
+      At Δ = 0.5, with no photos, it reproduces the even–odd zigzag along the chain.</p>
+    </section>
+
+    <section class="slide" data-fig="tbl-checks" data-backup tabindex="-1" aria-label="Backup: checks">
+      <h2>Every step had a check that had to pass first</h2>
+    </section>
+  </div>
+  <div class="talk-foot">
+    <span class="talk-left"><span data-count aria-live="polite"></span><span class="talk-time" data-time title="Time since the title slide. T hides it."></span></span>
+    <span class="talk-parts" aria-hidden="true"><span data-part="problem">Problem</span><span data-part="technique">Technique</span><span data-part="results">Results</span></span>
+    <span class="talk-nav">
+      <button type="button" data-prev>Back</button>
+      <button type="button" data-next>Next</button>
+      <button type="button" data-full>Full screen</button>
+      <button type="button" data-exit>Exit to the page</button>
+    </span>
+  </div>
+</div>
+
+<script type="module" src="rydberg.js"></script>
+<script type="module" src="../assets/outline.js"></script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three computations with an answer key</title>
+<meta name="description" content="Computational physics portfolio, PHYS 7321, Northeastern University, Fall 2026: a transformer for Rydberg-atom snapshots, a genetic algorithm for C60, and reinforcement learning for quantum codes.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/vendor/fonts/fonts.css">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="site-head">
+  <a class="home" href="./">makotoyzc</a>
+  <nav aria-label="Projects">
+    <a href="rydberg/">Rydberg snapshots</a>
+    <a href="fullerene/">C₆₀ by evolution</a>
+    <a href="qec/">Codes by RL</a>
+  </nav>
+</header>
+
+<main class="page">
+  <h1>Three computations with an answer key</h1>
+  <p class="lead">Portfolio for PHYS 7321 Computational Physics, Northeastern University,
+  Fall 2026. A transformer, a genetic algorithm and a reinforcement-learning agent, each
+  pointed at a physics problem whose right answer I can also get another way. So every
+  claim on these pages comes with a check.</p>
+
+  <figure class="wide stream" id="hero">
+    <canvas id="stream" aria-label="Rows of atoms: each row is one generated photo of a 15-atom Rydberg chain; violet atoms are excited."></canvas>
+    <div class="hud">
+      <span>Detuning <b id="d-now">Δ = 0.00</b>, <span id="phase-now">disordered</span></span>
+      <button id="play" type="button" aria-pressed="true">Pause</button>
+    </div>
+    <figcaption><b>Live.</b> The transformer from the first project, running in this
+    page, draws photos of a 15-atom Rydberg chain while the laser detuning Δ sweeps
+    from −1 to 3. Each row is one photo; violet atoms are excited. Watch the rows go
+    from scattered to the locked pattern 1010…101 as the chain crosses a quantum phase
+    transition. Between Δ = 0.35 and 0.95 the model was trained on no photos at all.</figcaption>
+  </figure>
+
+  <ol class="projects wide" aria-label="Projects">
+    <li class="project">
+      <a href="rydberg/" tabindex="-1" aria-hidden="true"><img src="assets/img/thumb_rydberg.png" alt="" loading="lazy"></a>
+      <div>
+        <h2><a href="rydberg/">A transformer learns a quantum simulator's photos</a></h2>
+        <p>Told only the laser detuning, a 106,000-parameter transformer generates
+        measurement snapshots of a Rydberg-atom chain. Against the exact quantum state
+        it reaches fidelity 0.999 where it had training photos, and 0.99 across a
+        phase transition where it had none.</p>
+        <p class="method">Generative models, week 13. Conditional autoregressive
+        transformer, exact diagonalization. <a href="rydberg/#talk">Talk slides</a> for 8 December.</p>
+      </div>
+    </li>
+    <li class="project">
+      <a href="fullerene/" tabindex="-1" aria-hidden="true"><img src="assets/img/thumb_c60.png" alt="" loading="lazy"></a>
+      <div>
+        <h2><a href="fullerene/">Evolving 60 random carbon atoms into C₆₀</a></h2>
+        <p>A genetic algorithm with cut-and-splice crossover, on a tight-binding model
+        of carbon, folds a random cloud of atoms into the buckyball. Plain energy
+        minimization never gets there. A reproduction of Deaven and Ho (1995).</p>
+        <p class="method">Optimization, week 8. Tight binding, genetic algorithm,
+        simulated annealing.</p>
+      </div>
+    </li>
+    <li class="project">
+      <a href="qec/" tabindex="-1" aria-hidden="true"><img src="assets/img/thumb_qec.png" alt="" loading="lazy"></a>
+      <div>
+        <h2><a href="qec/">Can reinforcement learning discover quantum codes?</a></h2>
+        <p>An agent builds encoding circuits one gate at a time and finds the 5-qubit
+        perfect code. With every small code listed by brute force as the answer key,
+        the honest result is that plain simulated annealing finds it in half as many
+        tries as the agent's first hit, and 100 times fewer than the agent needs to
+        learn it.</p>
+        <p class="method">Reinforcement learning, week 12. Stabilizer codes,
+        Knill–Laflamme conditions, policy gradient.</p>
+      </div>
+    </li>
+  </ol>
+</main>
+
+<footer class="site-foot">
+  Course: <a href="https://github.com/jimhalverson/COMP2026">PHYS 7321, Jim Halverson</a>.
+  Code for every project: <a href="https://github.com/makotoyzc/COMP2026/tree/main/agentic">github.com/makotoyzc/COMP2026</a>.
+</footer>
+
+<script type="module">
+import { loadModel } from "./rydberg/js/rydberg_model.js";
+import { photoStream, phaseName } from "./assets/photostream.js";
+
+const model = loadModel(await (await fetch("rydberg/data/model_N15.json")).json());
+const dNow = document.getElementById("d-now"), phNow = document.getElementById("phase-now");
+const s = photoStream(document.getElementById("stream"), model, {
+  rows: 12, aspect: 0.4,
+  onShot(d) { dNow.textContent = `Δ = ${d.toFixed(2)}`; phNow.textContent = phaseName(d); },
+});
+const play = document.getElementById("play");
+const sync = () => { play.textContent = s.running ? "Pause" : "Play"; play.setAttribute("aria-pressed", s.running); };
+play.addEventListener("click", () => { s.running ? s.stop() : s.start(); sync(); });
+if (s.reduced) sync();
+</script>
+</body>
+</html>

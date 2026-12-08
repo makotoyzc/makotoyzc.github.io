@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Numbers and questions: Rydberg snapshots</title>
+<meta name="description" content="The Rydberg transformer project's setup and headline numbers in two tables, and short answers to the questions it raises.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/vendor/fonts/fonts.css">
+<link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+<script defer src="../../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../../assets/vendor/katex/auto-render.min.js" onload="mathOn()"></script>
+<script>
+  // Typeset the $…$ math. If KaTeX itself did not load (a dropped request), fetch it once more.
+  function mathOn(retry = true) {
+    if (!window.katex) {
+      if (!retry) return;
+      const s = document.createElement("script");
+      s.src = "../../assets/vendor/katex/katex.min.js"; s.onload = () => mathOn(false);
+      return document.head.append(s);
+    }
+    renderMathInElement(document.body, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }] });
+  }
+</script>
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<header class="site-head">
+  <a class="home" href="../../">makotoyzc</a>
+  <nav aria-label="Projects">
+    <a href="../" aria-current="true">Rydberg snapshots</a>
+    <a href="../../fullerene/">C₆₀ by evolution</a>
+    <a href="../../qec/">Codes by RL</a>
+  </nav>
+</header>
+
+<main class="page">
+  <nav class="subnav" aria-label="The Rydberg project">
+    <a href="../">The page</a>
+    <a href="../equations/">Equations and glossary</a>
+    <a href="../numbers/" aria-current="page">Numbers and questions</a>
+  </nav>
+  <h1>Numbers and questions</h1>
+  <p class="lead">The setup in one table, every headline result next to what it is compared
+  against, and short answers to the questions <a href="../">the Rydberg page</a> raises.</p>
+
+  <h2 id="setup">The model and the data</h2>
+  <div class="table-wrap"><table class="pairs">
+    <tbody>
+      <tr><th scope="row">Model</th><td>decoder-only transformer: 2 blocks, width 64, 4 heads per block; Δ enters through a small network whose output is added at every position</td></tr>
+      <tr><th scope="row">Parameters</th><td>105,601</td></tr>
+      <tr><th scope="row">Allowed photos</th><td>1,597 at 15 atoms and 196,418 at 25, out of 32,768 and 33,554,432 strings</td></tr>
+      <tr><th scope="row">Training photos</th><td>10,000 at each of 42 values of Δ from −1 to 4, plus 2,000 per Δ for validation</td></tr>
+      <tr><th scope="row">Held out</th><td>no photos between Δ = 0.3 and 1.0, and none at −0.5, 2.0 and 3.0</td></tr>
+      <tr><th scope="row">Training</th><td>maximum likelihood, 40 epochs, 3 seeds, 8 minutes on a laptop GPU</td></tr>
+      <tr><th scope="row">Baselines</th><td>a histogram of the same photos (smoothing tuned on the validation photos) and a product of independent atoms</td></tr>
+      <tr><th scope="row">Transition</th><td>Δ<sub>c</sub> = 0.654 Ω for an infinite chain; my exact solver brackets 0.631–0.684; at 15 atoms the features sit at 0.5–0.65</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="results">Results</h2>
+  <p>KL is in nats per photo; F is the fidelity of the state √q with the exact ground state.
+  Both are sums over every allowed photo, not estimates.</p>
+  <div class="table-wrap wide"><table>
+    <thead><tr><th>Where</th><th>Transformer</th><th>Compared with</th></tr></thead>
+    <tbody>
+      <tr><td>Trained Δ, 15 atoms (<a href="../#fig-trained">Figure 8</a>)</td><td>mean KL 0.0003; F ≥ 0.9991; energy within 0.03 %; at most 3 in 10,000 photos break the blockade</td><td>histogram KL 0.026, about 90× worse (the ratio of the two means; Δ by Δ it is 25× to 340×, median 63×); histogram energy off by up to 5 %</td></tr>
+      <tr><td>No photos, 15 atoms (<a href="../#fig-heldout">Figure 9</a>)</td><td>worst KL 0.019, F 0.990, at Δ = 0.6</td><td>30–50× better than the histogram, 50–200× better than the product</td></tr>
+      <tr><td>Past the range (<a href="../#fig-heldout">Figure 9</a>)</td><td>Δ = 5: the 3 seeds give KL 0.001 to 0.035</td><td>the product model held at Δ = 4 does better</td></tr>
+      <tr><td>Gap width (<a href="../#fig-widths">Figure 10</a>)</td><td>worst KL 0.003, 0.019, 0.096 for gaps of 0.4, 0.7, 1.1</td><td>F ≈ 0.99 up to a gap of 0.7, 0.95 at 1.1</td></tr>
+      <tr><td>Trained Δ, 25 atoms (<a href="../#fig-n25">Figure 11</a>)</td><td>mean KL 0.0005; F ≥ 0.998</td><td>histogram KL 0.31, F 0.6–0.8 on the disordered side; 90 % of the probability unseen near Δ = 0.3</td></tr>
+      <tr><td>No photos, 25 atoms (<a href="../#fig-n25">Figure 11</a>)</td><td>worst KL 0.10, F 0.95</td><td>a sharper transition, so the same gap hides more</td></tr>
+      <tr><td>Entanglement (<a href="../#fig-cut">Figure 12</a>, <a href="../#fig-ent">Figure 13</a>)</td><td>within 1.5 % of the peak at trained Δ; up to 21 % inside the gap</td><td>25-atom peak 0.314 against 0.312 exact; falling edge about 0.05 late</td></tr>
+      <tr><td>Browser code</td><td>JavaScript logits match PyTorch to 2 × 10⁻⁵</td><td>Lanczos and Schmidt code match NumPy; entropies to 6 × 10⁻¹⁴</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="questions">Questions</h2>
+  <dl class="qa">
+    <dt>Why learn it at all, if you can diagonalize?</dt>
+    <dd>Because here I can grade it exactly. In 2D or at 50+ atoms nobody can diagonalize, and that is where models like this (RydbergGPT) are used, checked against quantum Monte Carlo.</dd>
+    <dt>Is it memorizing the photos?</dt>
+    <dd>No. At 25 atoms, 90 % of the probability near Δ = 0.3 is on photos it never saw, and its KL is still about 600 times lower than the histogram's (<a href="../#fig-n25">Figure 11</a>).</dd>
+    <dt>How big a gap can it fill?</dt>
+    <dd>The error grows with the gap: worst KL 0.003, 0.019, 0.096 for gaps of 0.4, 0.7 and 1.1, so the fidelity is about 0.99 up to 0.7 and 0.95 at 1.1 (<a href="../#fig-widths">Figure 10</a>).</dd>
+    <dt>Why is the error worst right at the transition?</dt>
+    <dd>The ground state changes fastest with Δ near the critical point, so filling in from the two edges of the gap misses most there. A wider gap or a longer chain (a sharper transition) makes it worse, as the data show.</dd>
+    <dt>Why does it fail past Δ = 4?</dt>
+    <dd>Nothing anchors it there. The three seeds give different answers, which is itself the warning sign. Interpolation yes, extrapolation no.</dd>
+    <dt>How is it trained, and for how long?</dt>
+    <dd>Maximum likelihood: 40 epochs, 3 seeds, 8 minutes on a laptop GPU. The loss minus the photo entropy is exactly the KL, so I know how far it is from perfect (<a href="../#fig-train">Figure 5</a>).</dd>
+    <dt>What is the histogram you compare against?</dt>
+    <dd>It counts how often each photo appeared in the same 10,000, with smoothing tuned on validation photos: the best you can do with no model.</dd>
+    <dt>When is ψ = √p not allowed?</dt>
+    <dd>When H has positive off-diagonal elements (frustration, fermions, some gauge fields): then the ground state has signs, and photos in one basis are not enough. You would need photos in other bases too.</dd>
+    <dt>How does Δ get into the model?</dt>
+    <dd>A small network maps Δ to a 64-number vector that is added at every position, so every atom's prediction depends on Δ.</dd>
+    <dt>What do the attention heads do?</dt>
+    <dd>I looked and found no clean pattern, so I show them without a claim (<a href="../#fig-draw">Figure 4</a>).</dd>
+    <dt>Why only the nearest-neighbor blockade?</dt>
+    <dd>It keeps the chain exactly solvable. A real array has the 1/r⁶ tail, which roughly doubles Δ<sub>c</sub>; that and 2D are the next step.</dd>
+    <dt>Why a transformer and not an RNN?</dt>
+    <dd>Any autoregressive model would work; I used a transformer to follow RydbergGPT. Attention lets each atom look at all the earlier ones directly.</dd>
+  </dl>
+</main>
+
+<footer class="site-foot">
+  Course: <a href="https://github.com/jimhalverson/COMP2026">PHYS 7321, Jim Halverson</a>.
+  <a href="../../">All projects</a>.
+</footer>
+</body>
+</html>

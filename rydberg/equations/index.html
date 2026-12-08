@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equations and glossary: Rydberg snapshots</title>
+<meta name="description" content="Every equation behind the Rydberg transformer project with one line on what it does, and a plain glossary of the physics and machine-learning terms.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/vendor/fonts/fonts.css">
+<link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+<script defer src="../../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../../assets/vendor/katex/auto-render.min.js" onload="mathOn()"></script>
+<script>
+  // Typeset the $…$ math. If KaTeX itself did not load (a dropped request), fetch it once more.
+  function mathOn(retry = true) {
+    if (!window.katex) {
+      if (!retry) return;
+      const s = document.createElement("script");
+      s.src = "../../assets/vendor/katex/katex.min.js"; s.onload = () => mathOn(false);
+      return document.head.append(s);
+    }
+    renderMathInElement(document.body, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }] });
+  }
+</script>
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<header class="site-head">
+  <a class="home" href="../../">makotoyzc</a>
+  <nav aria-label="Projects">
+    <a href="../" aria-current="true">Rydberg snapshots</a>
+    <a href="../../fullerene/">C₆₀ by evolution</a>
+    <a href="../../qec/">Codes by RL</a>
+  </nav>
+</header>
+
+<main class="page">
+  <nav class="subnav" aria-label="The Rydberg project">
+    <a href="../">The page</a>
+    <a href="../equations/" aria-current="page">Equations and glossary</a>
+    <a href="../numbers/">Numbers and questions</a>
+  </nav>
+  <h1>Equations and glossary</h1>
+  <p class="lead">Every equation behind <a href="../">the Rydberg page</a>, with one line on
+  what each piece does, and the words it uses in plain terms.</p>
+
+  <h2 id="equations">Equations</h2>
+  <div class="eq">
+    $$H = -\frac{\Omega}{2}\sum_i \sigma^x_i \;-\; \Delta \sum_i n_i, \qquad n_i n_{i+1} = 0$$
+    <p>The laser (Ω = 1, the energy unit) flips atoms; Δ &gt; 0 makes excitations cheap. The blockade is built into the basis: no two neighbors are both 1. <span class="see">See <a href="../#fig-exact">Figure 3</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$\#\{\text{allowed strings}\} = F(N+2): \quad 1{,}597 \text{ at } N = 15, \quad 196{,}418 \text{ at } N = 25$$
+    <p>Strings with no “11” are counted by Fibonacci numbers. Small enough to sum over every one. <span class="see">See <a href="../#fig-blockade">Figure 2</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$p(x\mid\Delta) = |\langle x|\psi_0(\Delta)\rangle|^2, \qquad \psi_0(x) = \sqrt{p(x\mid\Delta)}$$
+    <p>Born rule, then Perron–Frobenius: every off-diagonal element of H is ≤ 0, so the ground state has no negative amplitudes and the photos lose nothing. <span class="see">See <a href="../#h-photos">Why photos are enough</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$p_\theta(x\mid\Delta) = \prod_{i=1}^{N} p_\theta(x_i \mid x_1,\dots,x_{i-1},\Delta)$$
+    <p>The model: each factor is one yes-or-no probability from the transformer. Sampling is exact: draw atom 1, feed it back, draw atom 2. No Markov chain. <span class="see">See <a href="../#fig-draw">Figure 4</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$\mathbb{E}_{x\sim p}\big[-\log p_\theta(x\mid\Delta)\big] = S(\Delta) + \mathrm{KL}(p\,\|\,p_\theta), \qquad \mathrm{KL} = \sum_x p(x)\log\frac{p(x)}{p_\theta(x)}$$
+    <p>The training loss is the photo entropy plus the KL, so the floor is known and the gap above it is the error. KL is in nats per photo. <span class="see">See <a href="../#fig-train">Figure 5</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$F = |\langle \psi_0 | \sqrt{q}\rangle|^2 = \Big(\sum_x \sqrt{p(x)\,q(x)}\Big)^2$$
+    <p>Fidelity of the model's state with the exact ground state, summed over all strings. <span class="see">See <a href="../#fig-trained">Figure 8</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$E[q] = \langle \sqrt{q}\,|\,H\,|\,\sqrt{q}\rangle$$
+    <p>The energy of the model's state. It needs the σˣ term, which no photo measures directly: a test the training never saw. <span class="see">See <a href="../#tbl-checks">the checks table</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$\psi = \sum_k \lambda_k\,|L_k\rangle|R_k\rangle, \qquad S = -\sum_k \lambda_k^2 \log \lambda_k^2$$
+    <p>Schmidt decomposition across a cut between two atoms, and the entanglement entropy. For a positive state it is an SVD of ψ written as a left-by-right matrix. <span class="see">See <a href="../#fig-cut">Figure 12</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$M = \frac{1}{N}\sum_i (-1)^i\, n_i$$
+    <p>Staggered occupation. ⟨M²⟩ is the order parameter of the 1010…101 phase. <span class="see">See <a href="../#fig-exact">Figure 3</a>.</span></p>
+  </div>
+
+  <h2 id="glossary">Glossary</h2>
+  <p>Grouped by topic, in the order the page needs them.</p>
+  <h3>The physical system</h3>
+  <div class="table-wrap"><table class="gloss">
+    <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Quantum simulator</td><td>A controllable quantum system built to act out a model Hamiltonian, so you can measure what the model does.</td></tr>
+      <tr><td>Rydberg atom, Rydberg state</td><td>An atom with one electron pushed into a very high orbit. It is huge and interacts strongly with nearby atoms.</td></tr>
+      <tr><td>Optical tweezer</td><td>A tightly focused laser beam that holds one atom in place; a row of them makes the chain.</td></tr>
+      <tr><td>Rydberg blockade</td><td>An excited atom shifts its neighbors' energy so far that they cannot be excited too. Here: no two neighbors are both 1 (nᵢnᵢ₊₁ = 0).</td></tr>
+      <tr><td>Photo, snapshot</td><td>One measurement of every atom at the end of a run: a string like 0101001. Repeating the run gives a different string.</td></tr>
+      <tr><td>Rabi frequency Ω</td><td>How strongly the laser drives each atom between ground (0) and Rydberg (1). Set to 1; it is the energy unit.</td></tr>
+      <tr><td>Detuning Δ</td><td>How far the laser is tuned from the atom's transition. In H it works like a price: Δ &gt; 0 makes excitations cheap.</td></tr>
+      <tr><td>Hamiltonian H</td><td>The energy function of the system; its lowest-energy state is what the photos sample.</td></tr>
+      <tr><td>Quantum phase transition</td><td>A sharp change in the ground state as a knob (Δ) is turned, at zero temperature.</td></tr>
+      <tr><td>Z₂ ordered phase</td><td>The locked pattern 1010…101: every other atom excited. “Z₂” is the two-fold choice of which sublattice is excited.</td></tr>
+      <tr><td>Critical point Δ<sub>c</sub></td><td>Where the transition happens: 0.654 Ω for an infinite chain, smeared over 0.5–0.65 at 15 atoms.</td></tr>
+      <tr><td>Order parameter ⟨M²⟩</td><td>A number near zero in the disordered phase and large in the ordered one. M is the staggered occupation.</td></tr>
+      <tr><td>Staggered occupation M</td><td>(1/N) Σ (−1)ⁱ nᵢ: counts excitations with alternating signs, so it is large only for 1010…</td></tr>
+      <tr><td>Van der Waals 1/r⁶ tail</td><td>Real Rydberg atoms also interact weakly beyond nearest neighbors; this model leaves that out.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Quantum mechanics and the exact solver</h3>
+  <div class="table-wrap"><table class="gloss">
+    <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Basis, computational basis</td><td>The set of 0/1 strings; photos are measurements in this basis.</td></tr>
+      <tr><td>Hilbert space</td><td>The space of all possible quantum states; here, superpositions of the allowed strings.</td></tr>
+      <tr><td>Fibonacci count F(N+2)</td><td>The number of 0/1 strings of length N with no “11”: 1,597 at 15 atoms, 196,418 at 25.</td></tr>
+      <tr><td>Ground state ψ₀</td><td>The lowest-energy state of H at a given Δ.</td></tr>
+      <tr><td>Born rule</td><td>Probability of a photo = |amplitude|²: p(x) = |⟨x|ψ₀⟩|².</td></tr>
+      <tr><td>Amplitude, phase, sign</td><td>An amplitude is a complex number; photos give only its size, not its phase (here: its sign).</td></tr>
+      <tr><td>Off-diagonal element</td><td>An entry of H that connects two different strings (here: the laser flipping an atom).</td></tr>
+      <tr><td>Perron–Frobenius, stoquastic</td><td>If every off-diagonal element of H is ≤ 0, the ground state can be chosen all positive. Hence ψ = √p.</td></tr>
+      <tr><td>Sign problem</td><td>When the ground state has signs, photos in one basis miss information and Monte Carlo methods struggle.</td></tr>
+      <tr><td>Frustration</td><td>Competing interactions that can't all be satisfied; one common source of signs.</td></tr>
+      <tr><td>Exact diagonalization</td><td>Computing the true eigenstates of H numerically, possible only for small systems.</td></tr>
+      <tr><td>Lanczos</td><td>An iterative method that finds the lowest eigenstate of a large sparse matrix without storing it densely.</td></tr>
+      <tr><td>σˣ (Pauli x)</td><td>The operator that flips an atom between 0 and 1. Its expectation value cannot be read off the photos.</td></tr>
+      <tr><td>Quantum Monte Carlo</td><td>A sampling method for ground-state properties of large sign-free systems; the check used at scale.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Entanglement</h3>
+  <div class="table-wrap"><table class="gloss">
+    <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Cut, bipartition</td><td>Splitting the chain into a left and a right part between two atoms.</td></tr>
+      <tr><td>Schmidt decomposition</td><td>Writing ψ as Σ λₖ |Lₖ⟩|Rₖ⟩, a sum of left-times-right pieces. For a positive state it is an SVD.</td></tr>
+      <tr><td>Schmidt weights λₖ²</td><td>How much each piece contributes; they sum to 1.</td></tr>
+      <tr><td>SVD</td><td>Singular value decomposition: factoring a matrix into its most important directions. It gives the λₖ.</td></tr>
+      <tr><td>Entanglement entropy S</td><td>−Σ λₖ² log λₖ²: how strongly the two halves of the chain are quantum-correlated. It peaks near the transition.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>The model</h3>
+  <div class="table-wrap"><table class="gloss">
+    <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Generative model</td><td>A model that can produce new samples (photos) like those it learned from.</td></tr>
+      <tr><td>Transformer</td><td>A neural network that reads a sequence and lets each position look at others through attention.</td></tr>
+      <tr><td>Decoder-only</td><td>Each position sees only earlier positions (a causal mask), so it can generate one token at a time.</td></tr>
+      <tr><td>Token</td><td>One element of the sequence. Here a token is one atom (0 or 1).</td></tr>
+      <tr><td>Autoregressive, chain rule</td><td>p(x) = p(x₁) p(x₂|x₁) p(x₃|x₁x₂)…: build the photo one atom at a time, each conditioned on the earlier ones.</td></tr>
+      <tr><td>Conditioning on Δ</td><td>Every prediction also depends on Δ, so one model covers the whole phase diagram.</td></tr>
+      <tr><td>Embedding</td><td>A learned vector of numbers that represents an input; Δ is mapped to a 64-number vector.</td></tr>
+      <tr><td>Attention head</td><td>One of several parallel attention patterns inside a block: which earlier atoms each atom looks at.</td></tr>
+      <tr><td>Block, width</td><td>A block is one attention plus feed-forward layer (2 here); the width is the vector size per position (64).</td></tr>
+      <tr><td>Logit</td><td>The raw output before it becomes a probability; used to check the JavaScript port against PyTorch.</td></tr>
+      <tr><td>Probability tree</td><td><a href="../#fig-tree">Figure 6</a>: each column an atom, each block one partial string, as tall as its probability.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Training and scoring</h3>
+  <div class="table-wrap"><table class="gloss">
+    <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Maximum likelihood</td><td>Adjust the model so the training photos are as probable as possible under it.</td></tr>
+      <tr><td>Cross-entropy loss</td><td>The average of −log p<sub>θ</sub>(photo): the quantity being minimized.</td></tr>
+      <tr><td>Shannon entropy S(Δ)</td><td>The randomness of the exact photo distribution; the lowest loss possible (the floor).</td></tr>
+      <tr><td>KL divergence</td><td>Σ p log(p/q): how far the model q is from the truth p. Zero means identical. Loss minus floor = KL.</td></tr>
+      <tr><td>Nats</td><td>Units of KL using the natural log (bits use log₂).</td></tr>
+      <tr><td>Fidelity F</td><td>(Σ √(pq))²: the overlap of the model's state with the true one. 1 is perfect; 0.99 is very close.</td></tr>
+      <tr><td>Variational energy E[q]</td><td>The energy of the model's state, ⟨√q|H|√q⟩; a check on a quantity training never saw.</td></tr>
+      <tr><td>Epoch</td><td>One full pass through the training data (40 here).</td></tr>
+      <tr><td>Seed</td><td>The random starting point of training; 3 seeds that disagree signal an unreliable answer.</td></tr>
+      <tr><td>Validation set</td><td>Photos held back from training, used to tune and to check for memorizing.</td></tr>
+      <tr><td>Memorizing, overfitting</td><td>Learning the specific training photos instead of the rule; it would show as a gap between training and validation loss.</td></tr>
+      <tr><td>Held-out window</td><td>The Δ range 0.3–1.0 with no photos at all; the main test.</td></tr>
+      <tr><td>Interpolation, extrapolation</td><td>Predicting between data points versus beyond them. It does the first, not the second.</td></tr>
+      <tr><td>Histogram baseline</td><td>Count how often each photo appeared and use that as p, smoothed so unseen photos are not zero.</td></tr>
+      <tr><td>Product model</td><td>Treat atoms as independent, each with its own probability: it ignores all correlations.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Names and tools</h3>
+  <div class="table-wrap"><table class="gloss">
+    <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>RydbergGPT</td><td>A published transformer trained on Rydberg-array photos at larger scale (<a href="https://arxiv.org/abs/2405.21052">arXiv:2405.21052</a>); this project is the small, exactly checkable version.</td></tr>
+      <tr><td>PyTorch, NumPy</td><td>The Python libraries used for training and for the reference numerics.</td></tr>
+    </tbody>
+  </table></div>
+</main>
+
+<footer class="site-foot">
+  Course: <a href="https://github.com/jimhalverson/COMP2026">PHYS 7321, Jim Halverson</a>.
+  <a href="../../">All projects</a>.
+</footer>
+</body>
+</html>
