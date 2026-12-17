@@ -1,12 +1,16 @@
 const bondKey = (a, b) => `${Math.min(a, b)}:${Math.max(a, b)}`;
 
-function prepareFrame({ coords_angstrom: coords, bonds, pentagons }) {
+const C0 = [0x1f, 0x77, 0xb4];
+const hexRGB = (hex) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+
+function prepareFrame({ coords_angstrom: coords, bonds, pentagons, colors }) {
   const pentagonEdges = new Set();
   for (const ring of pentagons) {
     ring.forEach((a, i) => pentagonEdges.add(bondKey(a, ring[(i + 1) % ring.length])));
   }
   return {
     coords,
+    colors: colors ? colors.map(hexRGB) : null,
     bonds: bonds.map(([a, b]) => ({ a, b, pentagon: pentagonEdges.has(bondKey(a, b)) })),
   };
 }
@@ -30,7 +34,7 @@ function drawBond(ctx, { a, b, pentagon }) {
 
 function drawAtom(ctx, atom, clusterRadius) {
   const fog = 0.42 * (1 - atom.z / clusterRadius) / 2;
-  const rgb = [0x1f, 0x77, 0xb4].map(channel => Math.round(channel + (255 - channel) * fog));
+  const rgb = (atom.color ?? C0).map(channel => Math.round(channel + (255 - channel) * fog));
   ctx.fillStyle = `rgb(${rgb.join(",")})`;
   ctx.beginPath();
   ctx.arc(atom.x, atom.y, atom.radius, 0, 2 * Math.PI);
@@ -51,13 +55,18 @@ export function mountViewer(canvas, frames, { initialFrame = 0, autoRotate = tru
 
   const view = canvas.ownerDocument.defaultView;
   const motion = view.matchMedia("(prefers-reduced-motion: reduce)");
-  const prepared = frames.map(prepareFrame);
-  let clusterRadius = 0;
-  for (const { coords } of prepared) {
-    for (const p of coords) clusterRadius = Math.max(clusterRadius, Math.hypot(...p));
+  let prepared, clusterRadius, cameraDistance;
+  function load(newFrames) {
+    frames = newFrames;
+    prepared = frames.map(prepareFrame);
+    clusterRadius = 0;
+    for (const { coords } of prepared) {
+      for (const p of coords) clusterRadius = Math.max(clusterRadius, Math.hypot(...p));
+    }
+    clusterRadius ||= 1;
+    cameraDistance = 4 * clusterRadius;
   }
-  clusterRadius ||= 1;
-  const cameraDistance = 4 * clusterRadius;
+  load(frames);
 
   let frameIndex = initialFrame;
   let rotation = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
@@ -97,8 +106,8 @@ export function mountViewer(canvas, frames, { initialFrame = 0, autoRotate = tru
 
     const scale = 0.42 * Math.min(width, height) / clusterRadius;
     const atomRadius = Math.max(2, Math.min(9, 0.17 * scale));
-    const { coords, bonds } = prepared[frameIndex];
-    const atoms = coords.map(([x, y, z]) => {
+    const { coords, bonds, colors } = prepared[frameIndex];
+    const atoms = coords.map(([x, y, z], i) => {
       const [rx, ry, rz] = rotation.map(row => row[0] * x + row[1] * y + row[2] * z);
       const perspective = cameraDistance / (cameraDistance - rz);
       return {
@@ -106,6 +115,7 @@ export function mountViewer(canvas, frames, { initialFrame = 0, autoRotate = tru
         y: height / 2 - ry * scale * perspective,
         z: rz,
         radius: atomRadius * perspective,
+        color: colors?.[i],
       };
     });
 
@@ -198,6 +208,13 @@ export function mountViewer(canvas, frames, { initialFrame = 0, autoRotate = tru
   return {
     setFrame(k) {
       if (destroyed) return;
+      checkFrame(k);
+      frameIndex = k;
+      draw();
+    },
+    setFrames(newFrames, k = 0) {
+      if (destroyed) return;
+      load(newFrames);
       checkFrame(k);
       frameIndex = k;
       draw();

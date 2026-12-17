@@ -4,70 +4,356 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Evolving 60 random carbon atoms into C₆₀</title>
+<meta name="description" content="A genetic algorithm with cut-and-splice crossover finds the C60 buckyball from random atoms on a tight-binding model of carbon, while random relaxation and simulated annealing do not, compared at equal cost.">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/vendor/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/vendor/katex/katex.min.css">
+<script defer src="../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../assets/vendor/katex/auto-render.min.js" onload="mathOn()"></script>
+<script>
+  // Typeset the $…$ math. If KaTeX itself did not load (a dropped request), fetch it once more.
+  function mathOn(retry = true) {
+    if (!window.katex) {
+      if (!retry) return;
+      const s = document.createElement("script");
+      s.src = "../assets/vendor/katex/katex.min.js"; s.onload = () => mathOn(false);
+      return document.head.append(s);
+    }
+    renderMathInElement(document.body, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }] });
+  }
+</script>
 <link rel="stylesheet" href="../assets/site.css">
-<style>
-.c60 { display: block; width: 100%; max-width: 30rem; aspect-ratio: 1 / 1; background: #fff; border: 1px solid var(--rule); border-radius: 6px; touch-action: none; }
-#fig-ga .controls { max-width: 30rem; margin-top: 0.75rem; }
-.ga-read { font: 400 0.9375rem/1.5 var(--sans); font-variant-numeric: tabular-nums lining-nums; margin: 0; min-height: 3em; }
-</style>
+<link rel="stylesheet" href="fullerene.css">
 </head>
-<body>
+<body class="with-outline">
 <header class="site-head">
   <a class="home" href="../">makotoyzc</a>
   <nav aria-label="Projects">
     <a href="../rydberg/">Rydberg snapshots</a>
-    <a href="../fullerene/" aria-current="page">C₆₀ by evolution</a>
+    <a href="./" aria-current="page">C₆₀ by evolution</a>
     <a href="../qec/">Codes by RL</a>
   </nav>
 </header>
+
 <main class="page">
-  <h1>Evolving 60 random carbon atoms into C₆₀</h1>
-  <p class="lead">A genetic algorithm with cut-and-splice crossover, on a tight-binding model of carbon, folds a random cloud of 60 atoms into the buckyball, which plain energy minimization never finds. A reproduction of Deaven and Ho, Phys. Rev. Lett. 75, 288 (1995).</p>
-  <figure id="fig-ga">
-    <canvas id="c60" class="c60" aria-label="The best cluster of the genetic algorithm, drawn in 3D. Drag to turn it."></canvas>
-    <div class="controls">
-      <label>Mating <input id="ga-frame" type="range" min="0" max="0" step="1" value="0"></label>
-      <span class="readout" id="ga-mating">–</span>
-      <button id="ga-spin" type="button" aria-pressed="true">Stop turning</button>
+  <h1 id="s-top">Evolving 60 random carbon atoms into C₆₀</h1>
+  <p class="lead">Put 60 carbon atoms at random and ask a computer for the arrangement with
+  the lowest energy, without telling it the answer. The answer is the C₆₀ buckyball. A
+  genetic algorithm that cuts two clusters in half and glues the halves together finds
+  it; relaxing random starts and slow cooling do not, even when they are given the same
+  computing budget.</p>
+  <p class="byline">Week 8 project, optimization. December 2026. A reproduction of Deaven
+  and Ho, <a href="https://doi.org/10.1103/PhysRevLett.75.288">Phys. Rev. Lett. 75, 288 (1995)</a>.
+  Code: <a href="https://github.com/makotoyzc/COMP2026/tree/main/agentic/08_Optimization_and_the_CC/Fullerene_GA">Fullerene_GA</a>.</p>
+
+  <nav class="outline" aria-label="On this page">
+    <button class="outline-toggle" type="button" aria-expanded="false">Contents</button>
+    <ol>
+      <li><a href="#s-top">Overview</a></li>
+      <li><a href="#s-question">The question</a></li>
+      <li><a href="#s-model">The energy model</a></li>
+      <li><a href="#s-relax">Why relaxing is not enough</a></li>
+      <li><a href="#s-anneal">Simulated annealing</a></li>
+      <li><a href="#s-ga">The genetic algorithm</a>
+        <ol><li><a href="#h-cut">Cut and splice</a></li>
+            <li><a href="#h-runs">Five independent runs</a></li>
+            <li><a href="#h-endgame">The end game</a></li></ol></li>
+      <li><a href="#s-compare">Equal cost: the main result</a></li>
+      <li><a href="#s-ends">What each search ends with</a></li>
+      <li><a href="#s-wrong">What I got wrong first</a></li>
+      <li><a href="#s-checks">How each step was checked</a></li>
+      <li><a href="#s-limits">Limits</a></li>
+      <li><a href="#s-code">Code and papers</a></li>
+    </ol>
+  </nav>
+
+  <figure id="fig-ga" class="wide">
+    <div class="view-1">
+      <canvas id="c60" class="c60" aria-label="The best cluster of the genetic algorithm, drawn in 3D. Drag to turn it."></canvas>
+      <div class="side">
+        <div class="controls">
+          <label>Mating <input id="ga-frame" type="range" min="0" max="0" step="1" value="0"></label>
+          <span class="readout" id="ga-mating">–</span>
+        </div>
+        <div class="controls">
+          <button id="ga-play" type="button">Play</button>
+          <button id="ga-spin" type="button" aria-pressed="true">Stop turning</button>
+        </div>
+        <p class="read" id="ga-read"></p>
+        <figcaption><b>Figure 1. Live.</b> The genetic algorithm's best cluster each time
+        it improved, from the first mating to C₆₀ at mating 4,536 (run with seed 1).
+        Pentagon edges are red. Drag to turn it. Energies are binding energies per atom in
+        the tight-binding model.</figcaption>
+      </div>
     </div>
-    <p class="ga-read" id="ga-read"></p>
-    <figcaption><b>Live.</b> The lowest-energy cluster in the population, at each of the
-    23 points where it improved, from mating 1 to mating 4,536. Pentagon edges are red.
-    Drag to turn it. Binding energies are from the tight-binding model; the reference is
-    the relaxed C₆₀ cage.</figcaption>
   </figure>
-  <p>This page is being written. The step-by-step record, with every check and plot,
-  is in <a href="https://github.com/makotoyzc/COMP2026/tree/main/agentic/08_Optimization_and_the_CC/Fullerene_GA">Fullerene_GA</a> on GitHub.</p>
+
+  <div class="stats wide">
+    <div><div class="v">3 of 5</div><div class="l">genetic-algorithm runs found C₆₀ (6,000 matings each at most)</div></div>
+    <div><div class="v">0 of 54</div><div class="l">simulated-annealing runs found C₆₀ or any closed cage</div></div>
+    <div><div class="v">0 of 720</div><div class="l">random starts relaxed to C₆₀; the best stopped 0.76 eV per atom above it</div></div>
+    <div><div class="v">386,000</div><div class="l">energy and force calls for the fastest find, 2 minutes on 18 cores</div></div>
+  </div>
+
+  <h2 id="s-question">The question</h2>
+  <p>Sixty carbon atoms have 180 coordinates, and the energy as a function of those 180
+  numbers has an enormous number of valleys (local minima). C₆₀, the soccer-ball molecule,
+  is the deepest one. A search is only told the energy and the forces; it is never shown
+  the answer.</p>
+  <p>Three searches from the week 8 notebook compete here: random multistart, simulated
+  annealing, and a genetic algorithm (GA). In 1995 Deaven and Ho showed that a GA with a
+  "cut and splice" crossover finds C₆₀, while simpler searches get stuck. I rebuilt their
+  experiment from the energy model up, and then asked one thing they did not: <b>does the
+  GA still win when every method gets the same budget?</b> The budget is counted in
+  energy and force calls, the expensive step that all three methods share.</p>
+
+  <h2 id="s-model">The energy model</h2>
+  <p>The energy comes from tight binding (TB) for carbon, with the parameters of Xu, Wang,
+  Chan and Ho (1992). Each atom carries four orbitals (s, p<sub>x</sub>, p<sub>y</sub>,
+  p<sub>z</sub>) and four electrons. The electrons fill the lowest levels of a
+  240 × 240 Hamiltonian; the atomic cores repel each other:</p>
+  <p>$$E_{\rm tot} = 2\sum_{n\ \rm occupied}\varepsilon_n \;+\; \sum_i f\Big(\sum_{j\neq i}\phi(r_{ij})\Big).$$</p>
+  <p>The hoppings and the repulsion φ(r) shrink smoothly with distance and vanish beyond
+  2.6 Å. One energy and force call means one diagonalization: about 5 ms on one
+  core. Every search on this page runs 18 such calls at a time, one per core.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Check of the model</th><th>Target</th><th>This model</th></tr></thead>
+    <tbody>
+      <tr><td>Diamond bond length</td><td>1.54 Å</td><td>1.539 Å</td></tr>
+      <tr><td>Graphite (one sheet) bond length</td><td>1.42 Å</td><td>1.418 Å</td></tr>
+      <tr><td>Graphite below diamond</td><td>slightly, &lt; 0.1 eV per atom</td><td>by 0.015 eV per atom</td></tr>
+      <tr><td>Forces against finite differences</td><td>agree to 10⁻⁶ eV/Å</td><td>agree to 5 × 10⁻⁸ eV/Å</td></tr>
+      <tr><td>C₆₀ bond lengths (experiment)</td><td>about 1.45 and 1.40 Å</td><td>1.458 and 1.396 Å</td></tr>
+      <tr><td>C₆₀ above graphite (DFT)</td><td>about 0.4 eV per atom</td><td>0.399 eV per atom</td></tr>
+      <tr><td>C₆₀ energy gap (highest filled to lowest empty level)</td><td>open</td><td>1.615 eV</td></tr>
+    </tbody>
+  </table></div>
+  <p>One change to the published model is my own. Its repulsion function f(x) is a quartic
+  that peaks at x = 146.5 eV and then falls, so atoms pushed on top of each other would
+  attract without limit. A random start did exactly that and collapsed to
+  −10²⁴ eV per atom. Beyond x = 100 eV I continue f along a straight line. Real structures
+  sit near x = 50 eV, so none of them change.</p>
+
+  <h2 id="s-relax">Why relaxing is not enough</h2>
+  <p>Relaxation follows the forces downhill (here with the L-BFGS method) and stops in the
+  nearest valley. C₆₀ sits in a narrow one: shaken by 0.1 Å it comes back, but shaken by
+  0.3 Å, a fifth of a bond length, it falls into a defective cage 0.15 eV per atom higher.
+  From random atoms it ends in tangled chains.</p>
+  <figure id="fig-relax">
+    <div class="plot" id="plot-relax"></div>
+    <div class="key"><span class="k-ms band-solid">720 random starts, each relaxed</span><span class="k-target dash">C₆₀</span></div>
+    <figcaption><b>Figure 2.</b> Where 720 relaxations from random atoms end, in energy
+    above C₆₀. None comes within 0.76 eV per atom. The best has 3 pentagons, 4 hexagons
+    and 30 atoms with only two bonds. On C₂₀ the same test fails too: 0 of 1,000 random
+    starts reach the lowest isomer (a bowl), the cage or even the ring.</figcaption>
+  </figure>
+  <p>So a search has to choose where the relaxations start. The next two methods do that
+  in different ways.</p>
+
+  <h2 id="s-anneal">Simulated annealing</h2>
+  <p>Annealing heats the cluster and cools it slowly, so it can climb out of shallow valleys
+  while it is hot. I ran it as molecular dynamics (MD): the atoms move under the
+  tight-binding forces with a thermostat that falls linearly from 4,000 K to 0, then the
+  cluster is relaxed. Every MD step is one energy and force call.</p>
+  <figure id="fig-anneal-path" class="wide">
+    <div class="view-1">
+      <canvas id="an-view" class="c60" aria-label="A C60 annealing run, drawn in 3D. Drag to turn it."></canvas>
+      <div class="side">
+        <div class="controls">
+          <label>MD step <input id="an-frame" type="range" min="0" max="0" step="1" value="0"></label>
+          <span class="readout" id="an-step">–</span>
+        </div>
+        <div class="controls"><button id="an-play" type="button">Play</button></div>
+        <p class="read" id="an-read"></p>
+        <figcaption><b>Figure 3. Live.</b> One C₆₀ anneal of 100,000 MD steps (100 ps),
+        one frame per 1,000 steps, then the final relaxation. The hot cluster is a tangle of
+        chains; as it cools, rings and pieces of curved sheet form, and it freezes long
+        before it can close into a cage.</figcaption>
+      </div>
+    </div>
+  </figure>
+  <figure id="fig-anneal" class="wide">
+    <div class="plots-2">
+      <div><p class="plot-title">C₂₀: energy above the bowl</p><div class="plot" id="plot-an20"></div></div>
+      <div><p class="plot-title">C₆₀: energy above C₆₀</p><div class="plot" id="plot-an60"></div></div>
+    </div>
+    <div class="key"><span class="k-an dot">one anneal</span><span class="k-sq">median of a schedule</span><span class="k-ink dot">one random relaxation</span><span class="k-target dash">target</span><span class="k-gap dash">C₂₀ ring</span></div>
+    <figcaption><b>Figure 4.</b> Final energies against cost per run. C₂₀: 36 runs at
+    each of 2,000 to 60,000 MD steps. C₆₀: 18 runs at each of 10,000 to 100,000 MD steps.
+    No anneal reaches either target. Hover a point for what it is.</figcaption>
+  </figure>
+  <p><b>On C₂₀, slower cooling makes things worse in an interesting way.</b> It ends more
+  and more often in the 20-atom ring (20 of 36 runs at 60,000 steps), which is
+  0.163 eV per atom above the bowl, and never in the bowl. A likely reason, not checked
+  here: annealing ends in whatever is most stable where the cluster freezes, not at 0 K.
+  A floppy ring has more vibrational entropy than a bowl, and turning a ring into a bowl
+  means forming many bonds at once.</p>
+  <p><b>On C₆₀ annealing improves slowly but never closes a cage.</b> The best run ends
+  0.383 eV per atom above C₆₀, half of multistart's best gap. Each roughly 3× longer
+  anneal lowers the median by about 0.13 eV per atom. Even after 100,000 steps the median
+  run has 28 of its 60 atoms in chains.</p>
+
+  <h2 id="s-ga">The genetic algorithm</h2>
+  <p>The GA keeps a small population: four relaxed clusters. Each step (a "mating") it
+  picks two parents, favoring low energy with weight $e^{-E/T}$ at $T$ = 0.2 eV per atom,
+  makes a child, relaxes the child, and lets it replace the worst member if it is lower.
+  A child whose energy is within 0.01 eV per atom of a member counts as a copy, so the
+  population cannot fill up with one structure. There is no mutation. These are Deaven
+  and Ho's settings; I run 18 matings at once, one per core.</p>
+
+  <h3 id="h-cut">Cut and splice</h3>
+  <p>The child is made in space, not by atom number, because atom labels mean nothing.
+  Turn each parent to its own random orientation, cut both with the same horizontal
+  plane through their centers, and keep the top of one and the bottom of the other. Then
+  slide the halves apart or together until the child has exactly 60 atoms.</p>
+  <figure id="fig-cut" class="wide">
+    <div class="controls">
+      <label class="pick">Parent A <select id="cut-a"></select></label>
+      <label class="pick">Parent B <select id="cut-b"></select></label>
+      <button id="cut-go" type="button">New cut</button>
+    </div>
+    <div class="splice">
+      <div><p class="who">Parent A</p><canvas id="cut-va" class="c60" aria-label="Parent A. Atoms kept in the child are blue."></canvas></div>
+      <div><p class="who">Parent B</p><canvas id="cut-vb" class="c60" aria-label="Parent B. Atoms kept in the child are orange."></canvas></div>
+      <div><p class="who">Child, before relaxing</p><canvas id="cut-vc" class="c60" aria-label="The child: blue atoms from A, orange atoms from B."></canvas></div>
+    </div>
+    <div class="key"><span class="k-a dot">from parent A (top half)</span><span class="k-b dot">from parent B (bottom half)</span><span class="k-off dot">left out</span></div>
+    <p class="read" id="cut-read"></p>
+    <figcaption><b>Figure 5. Live.</b> The same cut-and-splice step as the code, run in
+    your browser on two clusters from the seed 1 run. Each click turns both parents to new
+    random orientations and cuts again. The child is shown before relaxing: the GA would
+    now relax it (a few hundred energy and force calls) and only then judge it.</figcaption>
+  </figure>
+
+  <h3 id="h-runs">Five independent runs</h3>
+  <p>Each run starts from four new random clusters and stops when it reaches C₆₀ or after
+  6,000 matings.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Seed</th><th>Found C₆₀</th><th class="num">Matings</th><th class="num">Energy and force calls</th><th class="num">Best, above C₆₀</th><th>Best structure</th><th class="num">Time</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td class="yes">yes</td><td class="num">4,536</td><td class="num">385,836</td><td class="num">0</td><td>C₆₀</td><td class="num">124 s</td></tr>
+      <tr><td>2</td><td class="no">no</td><td class="num">6,000</td><td class="num">2,868,391</td><td class="num">0.360</td><td>open curved sheet with 7 heptagons</td><td class="num">908 s</td></tr>
+      <tr><td>3</td><td class="no">no</td><td class="num">6,000</td><td class="num">1,533,846</td><td class="num">0.036</td><td>closed cage, 3 pairs of touching pentagons</td><td class="num">479 s</td></tr>
+      <tr><td>4</td><td class="yes">yes</td><td class="num">4,244</td><td class="num">527,210</td><td class="num">0</td><td>C₆₀</td><td class="num">163 s</td></tr>
+      <tr><td>5</td><td class="yes">yes</td><td class="num">5,337</td><td class="num">1,429,947</td><td class="num">0</td><td>C₆₀</td><td class="num">419 s</td></tr>
+    </tbody>
+  </table></div>
+  <p>Energies in eV per atom. The two failures are the two traps that seed 1 passed through
+  on its way: seed 2 never closed a cage, and seed 3 closed one but could not finish the
+  end game below. Equal matings is not equal cost: relaxing a child took 84 calls on
+  average in seed 1 and 478 in seed 2, which is why the comparison below counts calls.</p>
+
+  <h3 id="h-endgame">The end game: pentagons must not touch</h3>
+  <p>Seed 1's path matches Deaven and Ho's: a fast fall through tangled, half-open cages,
+  then a long end game among closed cages that already have the right 12 pentagons and
+  20 hexagons.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th class="num">Mating</th><th class="num">Above C₆₀ (eV per atom)</th><th class="num">Pentagons / hexagons / heptagons</th><th class="num">Pairs of touching pentagons</th></tr></thead>
+    <tbody>
+      <tr><td class="num">424</td><td class="num">0.201</td><td class="num">15 / 13 / 3</td><td class="num">12</td></tr>
+      <tr><td class="num">664</td><td class="num">0.108</td><td class="num">14 / 16 / 2</td><td class="num">9</td></tr>
+      <tr><td class="num">1,064</td><td class="num">0.042</td><td class="num">12 / 20 / 0</td><td class="num">3</td></tr>
+      <tr><td class="num">1,766</td><td class="num">0.024</td><td class="num">12 / 20 / 0</td><td class="num">2</td></tr>
+      <tr><td class="num">4,536</td><td class="num">0</td><td class="num">12 / 20 / 0</td><td class="num">0</td></tr>
+    </tbody>
+  </table></div>
+  <p>The last 2,770 matings only remove the last two places where pentagons share an edge.
+  Each such pair costs about 0.7 eV. Every pentagon ends up surrounded by hexagons: the
+  isolated-pentagon rule of fullerene chemistry, found here by the optimizer alone.</p>
+
+  <h2 id="s-compare">Equal cost: the main result</h2>
+  <figure id="fig-compare" class="wide">
+    <div class="plot" id="plot-compare"></div>
+    <div class="key"><span class="k-ms">random multistart, best so far</span><span class="k-an dot">one anneal</span><span class="k-sq">anneal median</span><span class="k-ga">genetic algorithm, one line per run</span><span class="k-star">found C₆₀</span></div>
+    <figcaption><b>Figure 6.</b> Best energy above C₆₀ against energy and force calls
+    spent (log scale). A star marks a run that found C₆₀, within 0.001 eV per atom. Seed 3
+    ends just above the axis, at 0.036. Hover for details.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Up to about 100,000 calls, the cost of one long anneal, the three methods are
+    level.</b> At that cost the GA runs are 0.27 to 0.78 eV per atom above C₆₀, single
+    long anneals 0.38 to 0.76, and multistart's best 0.76.</li>
+    <li><b>After that only the GA keeps going down.</b> Each GA run passed the best of all
+    54 anneals at between 86,000 and 1.6 million calls (median 456,000).</li>
+    <li><b>At the budget of the 18 longest anneals together, 1.8 million calls,</b> 3 of 5
+    GA runs had found C₆₀, a fourth was a closed cage 0.036 above it, and the worst was
+    level with the best anneal (0.372 against 0.383).</li>
+  </ul>
+  <p>So Deaven and Ho's conclusion survives an equal budget: relaxation and annealing stall
+  in open or chain-rich structures, and cut and splice is what closes the cage. The GA's
+  advantage is not that it is cheap at first; it is that it keeps improving.</p>
+
+  <h2 id="s-ends">What each search ends with</h2>
+  <figure id="fig-ends" class="wide">
+    <div class="view-1">
+      <canvas id="end-view" class="c60" aria-label="The final structure of the chosen search, drawn in 3D. Drag to turn it."></canvas>
+      <div class="side">
+        <div class="choices" id="end-pick" role="group" aria-label="Choose a search"></div>
+        <p class="read" id="end-read"></p>
+        <figcaption><b>Figure 7. Live.</b> The lowest structure each search reached. Pentagon
+        edges are red. Drag to turn it.</figcaption>
+      </div>
+    </div>
+  </figure>
+
+  <h2 id="s-wrong">What I got wrong first</h2>
+  <p><b>The parents must be turned independently.</b> My first GA cut both parents with the
+  same plane in their own coordinates. Children inherit their parents' coordinates, so
+  after a few generations every member was a bowl facing the same way, and gluing the top
+  of one bowl to the bottom of another gave a bowl again. After 6,000 matings its best was
+  an open sheet with 18 dangling edge atoms, 0.33 eV per atom above C₆₀. Deaven and Ho cut
+  with "a random plane passing through the center of mass of each parent". Once each
+  parent is turned on its own, two half-bowls can meet rim to rim, and the first cage
+  closed within about 100 matings.</p>
+  <p><b>Copies must not crowd out the population.</b> I first let a child replace the
+  highest member within 0.01 eV per atom of it. Copies of the best member, lower only by
+  rounding noise, then replaced the other members one by one until all four were the same
+  cluster and the search stopped. Now a child may replace only its nearest-energy twin.</p>
+
+  <h2 id="s-checks">How each step was checked</h2>
+  <p>Each step had to pass a check before the next one started. Two checks failed, and
+  those failures are results.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Step</th><th>Check</th><th>Outcome</th></tr></thead>
+    <tbody>
+      <tr><td>1. Energy</td><td>Diamond and graphite bond lengths within 0.01 Å; graphite below diamond; energy unchanged by rotation</td><td class="pass">pass</td></tr>
+      <tr><td>2. Forces</td><td>Match finite differences to 10⁻⁶ eV/Å; sum to zero</td><td class="pass">pass</td></tr>
+      <tr><td>3. C₆₀ target</td><td>Three bonds per atom, two bond lengths, 12 pentagons and 20 hexagons, open gap</td><td class="pass">pass</td></tr>
+      <tr><td>4. C₂₀ isomers</td><td>Energy gaps between ring, bowl and cage agree with Deaven and Ho</td><td class="pass">pass, to 0.005 eV per atom</td></tr>
+      <tr><td>4. Multistart</td><td>The best structure stays the same when the number of starts doubles</td><td class="fail">fail above about 11 atoms</td></tr>
+      <tr><td>5. Annealing</td><td>Finds the C₂₀ bowl at lower cost than multistart</td><td class="fail">fail: ends in the ring</td></tr>
+      <tr><td>6. Genetic algorithm</td><td>Finds C₆₀ from random atoms in some runs</td><td class="pass">pass, 3 of 5</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="s-limits">Limits</h2>
+  <ul>
+    <li>All energies are the tight-binding model's. For C₂₀ the order of the isomers is
+    known to depend on the method, so the C₂₀ results are claims about this model.</li>
+    <li>Five GA runs give a rough rate: 3 of 5 is consistent with a true rate anywhere from
+    about 15 % to 95 % (95 % interval).</li>
+    <li>Zero successes in 18 anneals only says the rate is probably below about 15 % per run.
+    I tried one cooling recipe (linear from 4,000 K) and skipped the 300,000-step schedule.</li>
+    <li>The cut-and-splice demo shows the child before relaxation; the relaxation needs the
+    tight-binding model, which runs in Python, not in the page.</li>
+  </ul>
+
+  <h2 id="s-code">Code and papers</h2>
+  <ul>
+    <li>Code, with a plan and a results file for every step:
+    <a href="https://github.com/makotoyzc/COMP2026/tree/main/agentic/08_Optimization_and_the_CC/Fullerene_GA">Fullerene_GA</a>.
+    Everything is Python with NumPy and SciPy; the 3D views on this page are plain JavaScript.</li>
+    <li>D. M. Deaven and K. M. Ho, "Molecular geometry optimization with a genetic algorithm",
+    <a href="https://doi.org/10.1103/PhysRevLett.75.288">Phys. Rev. Lett. 75, 288 (1995)</a>.</li>
+    <li>C. H. Xu, C. Z. Wang, C. T. Chan and K. M. Ho, "A transferable tight-binding potential
+    for carbon", <a href="https://doi.org/10.1088/0953-8984/4/28/006">J. Phys.: Condens. Matter 4, 6047 (1992)</a>.</li>
+  </ul>
 </main>
 <footer class="site-foot">
   Course: <a href="https://github.com/jimhalverson/COMP2026">PHYS 7321, Jim Halverson</a>.
   <a href="../">All projects</a>.
 </footer>
-<script type="module">
-import { mountViewer } from "./js/c60_viewer.js";
-const get = (f) => fetch(`data/${f}`).then((r) => r.json());
-const [ga, ref] = await Promise.all([get("ga_history.json"), get("c60_ref.json")]);
-const F = ga.frames, $ = (id) => document.getElementById(id);
-const viewer = mountViewer($("c60"), F);
-const slider = $("ga-frame"), spin = $("ga-spin");
-slider.max = F.length - 1;
-const ringWord = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
-const show = (k) => {
-  const f = F[k], r = f.ring_counts, dE = f.energy_eV_per_atom - ref.energy_eV_per_atom;
-  viewer.setFrame(k);
-  $("ga-mating").textContent = f.mating.toLocaleString("en-US");
-  $("ga-read").textContent = `Binding energy ${f.energy_eV_per_atom.toFixed(3).replace("-", "−")} eV per atom, `
-    + (dE < 5e-4 ? "equal to C₆₀. " : `${dE.toFixed(3)} above C₆₀. `)
-    + `Rings: ${ringWord(r["5"], "pentagon")}, ${ringWord(r["6"], "hexagon")}, ${ringWord(r["7"], "heptagon")}.`;
-};
-slider.addEventListener("input", () => show(+slider.value));
-show(0);
-let turning = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-const syncSpin = () => { spin.textContent = turning ? "Stop turning" : "Turn"; spin.setAttribute("aria-pressed", turning); };
-spin.addEventListener("click", () => { turning = !turning; viewer.setAutoRotate(turning); syncSpin(); });
-syncSpin();
-</script>
+<script type="module" src="fullerene.js"></script>
+<script type="module" src="../assets/outline.js"></script>
 </body>
 </html>
