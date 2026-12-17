@@ -4,29 +4,360 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Can reinforcement learning discover quantum codes?</title>
+<meta name="description" content="An RL agent builds encoding circuits one gate at a time and finds the 5-qubit code. Checked against every small code listed by brute force, plain search is cheaper, the noise-aware agent learns one code for all noise, and past 5 qubits both pad the 5-qubit code.">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/vendor/fonts/fonts.css">
+<link rel="stylesheet" href="../assets/vendor/katex/katex.min.css">
+<script defer src="../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../assets/vendor/katex/auto-render.min.js" onload="mathOn()"></script>
+<script>
+  // Typeset the $…$ math. If KaTeX itself did not load (a dropped request), fetch it once more.
+  function mathOn(retry = true) {
+    if (!window.katex) {
+      if (!retry) return;
+      const s = document.createElement("script");
+      s.src = "../assets/vendor/katex/katex.min.js"; s.onload = () => mathOn(false);
+      return document.head.append(s);
+    }
+    renderMathInElement(document.body, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }] });
+  }
+</script>
 <link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="qec.css">
 </head>
-<body>
+<body class="with-outline">
 <header class="site-head">
   <a class="home" href="../">makotoyzc</a>
   <nav aria-label="Projects">
     <a href="../rydberg/">Rydberg snapshots</a>
     <a href="../fullerene/">C₆₀ by evolution</a>
-    <a href="../qec/" aria-current="page">Codes by RL</a>
+    <a href="./" aria-current="page">Codes by RL</a>
   </nav>
 </header>
+
 <main class="page">
-  <h1>Can reinforcement learning discover quantum codes?</h1>
-  <p class="lead">An agent builds encoding circuits one gate at a time and finds the 5-qubit perfect code. With every small code listed by brute force as the answer key, the honest result is that plain simulated annealing finds it in half as many tries as the agent's first hit, and 100 times fewer than the agent needs to learn it. A checkable mini-reproduction of Olle, Zen, Puviani and Marquardt, arXiv:2311.04750.</p>
-  <figure><img src="../assets/img/thumb_qec.png" alt="The stabilizer generators of the 5-qubit code found by the agent, drawn as a grid of X, Y and Z Pauli operators." width="560" height="420"></figure>
-  <p>This page is being written. The step-by-step record, with every check and plot,
-  is in <a href="https://github.com/makotoyzc/COMP2026/tree/main/agentic/12_Reinforcement_Learning/RL_QEC_Codes">RL_QEC_Codes</a> on GitHub.</p>
+  <h1 id="s-top">Can reinforcement learning discover quantum codes?</h1>
+  <p class="lead">An agent builds an encoding circuit one gate at a time, is paid when the
+  code gets better, and finds the 5-qubit code with the shortest possible circuit. I
+  listed every small code by brute force first, so every claim could be checked. For one
+  noise model, plain simulated annealing finds the code faster. One network trained for
+  every noise level learns a single robust code instead of switching. And past 5 qubits,
+  both the agent and annealing just pad the 5-qubit code with spare qubits.</p>
+  <p class="byline">Week 12 project, reinforcement learning. December 2026. A checkable
+  small-scale reproduction of Olle, Zen, Puviani and Marquardt,
+  <a href="https://arxiv.org/abs/2311.04750">arXiv:2311.04750</a>.
+  Code: <a href="https://github.com/makotoyzc/COMP2026/tree/main/agentic/12_Reinforcement_Learning/RL_QEC_Codes">RL_QEC_Codes</a>.</p>
+
+  <nav class="outline" aria-label="On this page">
+    <button class="outline-toggle" type="button" aria-expanded="false">Contents</button>
+    <ol>
+      <li><a href="#s-top">Overview</a></li>
+      <li><a href="#s-question">The question</a></li>
+      <li><a href="#s-bits">Codes as bits, gates as moves</a></li>
+      <li><a href="#s-key">The answer key</a></li>
+      <li><a href="#s-agent">The agent</a>
+        <ol><li><a href="#h-trap">The reward trap</a></li></ol></li>
+      <li><a href="#s-vs">RL against search</a></li>
+      <li><a href="#s-noise">One network for every noise level</a>
+        <ol><li><a href="#h-cost">Is training worth it?</a></li></ol></li>
+      <li><a href="#s-past">Past brute force: 6 and 7 qubits</a></li>
+      <li><a href="#s-wrong">What I got wrong first</a></li>
+      <li><a href="#s-checks">How each step was checked</a></li>
+      <li><a href="#s-limits">Limits</a></li>
+      <li><a href="#s-code">Code and papers</a></li>
+    </ol>
+  </nav>
+
+  <figure id="fig-build" class="wide">
+    <div class="builder">
+      <div>
+        <div class="code-grid" id="b-grid" role="img" aria-label="The current code: one row per stabilizer, one column per qubit."></div>
+      </div>
+      <div class="side">
+        <div class="controls">
+          <label class="pick">Gate <select id="b-gate"><option>H</option><option>S</option><option>CNOT</option></select></label>
+          <label class="pick"><span id="b-q1-name">on qubit</span> <select id="b-q1"></select></label>
+          <label class="pick" id="b-q2-wrap">target <select id="b-q2"></select></label>
+        </div>
+        <div class="controls">
+          <button id="b-apply" type="button">Apply</button>
+          <button id="b-undo" type="button">Undo</button>
+          <button id="b-reset" type="button">Start over</button>
+          <button id="b-agent" type="button">Play the agent's circuit</button>
+        </div>
+        <div class="meter" aria-hidden="true"><div id="b-meter"></div></div>
+        <p class="read" id="b-read"></p>
+        <p class="circ" id="b-circ"></p>
+        <figcaption><b>Figure 1. Live.</b> Build a 5-qubit code yourself. Each row is one
+        stabilizer: a parity check the code measures (blue X, orange Y, green Z, white
+        nothing). It starts as the "do nothing" code, where qubit 1 holds the data and the
+        others just sit in |0⟩. The red bar is the score K, the chance-weighted list of
+        error pairs the code cannot tell apart; a perfect code has K = 0. "Play the
+        agent's circuit" replays the 10 gates the agent learned. The page runs the same
+        bit rules as the Python code.</figcaption>
+      </div>
+    </div>
+  </figure>
+
+  <div class="stats wide">
+    <div><div class="v">10 gates</div><div class="l">the agent's circuit for the 5-qubit code; the answer key says none is shorter</div></div>
+    <div><div class="v">28,690</div><div class="l">tries (gates applied) for annealing to find it, against 62,586 for the agent's first hit and 3.2 million to learn it</div></div>
+    <div><div class="v">92 of 104</div><div class="l">untrained noise models where one network's code is within 10 % of the best, using a single code for all of them</div></div>
+    <div><div class="v">39 of 46</div><div class="l">codes found at 6 and 7 qubits that are the 5-qubit code plus unused qubits</div></div>
+  </div>
+
+  <h2 id="s-question">The question</h2>
+  <p>A quantum error-correcting code spreads one qubit of information over several physical
+  qubits, so that a stray error can be found and undone without looking at the data. Codes
+  are usually designed by hand. In 2023 Olle, Zen, Puviani and Marquardt trained a
+  reinforcement-learning (RL) agent that builds the encoding circuit gate by gate and
+  discovers codes on its own. They also trained a "noise-aware" agent that is told how
+  biased the noise is and picks a different code for each noise model.</p>
+  <p>Their codes are too large to check by listing every alternative. So I rebuilt the
+  idea at small size, where I could list every code with brute force first and use that
+  as an answer key, and asked three questions. <b>Does the agent find the best code? Is it
+  cheaper than a plain search? And does one noise-aware network really replace a new
+  search for every noise model?</b></p>
+
+  <h2 id="s-bits">Codes as bits, gates as moves</h2>
+  <p>A code with one logical qubit on n physical qubits is fixed by n − 1 stabilizers:
+  products of the Pauli operators X, Y, Z that leave the code state unchanged. Dropping
+  signs, each Pauli string is 2n bits, one x bit and one z bit per qubit (X = 10, Z = 01,
+  Y = 11). The gates H, S and CNOT then just move bits around: H swaps a qubit's x and z
+  bits, S adds x into z, and CNOT adds the control's x into the target and the target's z
+  into the control. A whole code is a small bit matrix, so millions of them fit in memory,
+  and every gate rule can be checked against dense matrices (Step 1 does).</p>
+  <p>How good is a code? Errors here are single-qubit X, Y or Z, with probabilities
+  p<sub>X</sub>, p<sub>Y</sub>, p<sub>Z</sub>. A pair of errors is <i>bad</i> when the code
+  sees the same syndrome for both but undoing the wrong one damages the stored qubit. In
+  bits: the product $E_aE_b$ commutes with every stabilizer but is not one. The score adds
+  up the bad pairs, weighted by how likely they are:</p>
+  <p>$$K = \sum_{\text{bad pairs } a&lt;b} w_a\, w_b, \qquad w_I = 1,\quad w_X = p_X,\ w_Y = p_Y,\ w_Z = p_Z .$$</p>
+  <p>K = 0 is the Knill-Laflamme condition: every single-qubit error is correctable. The
+  noise bias is $\eta = p_Z/(p_X + p_Y)$; depolarizing noise is η = 0.5. Unless a figure
+  says otherwise, the total error rate is p = 0.05.</p>
+
+  <h2 id="s-key">The answer key</h2>
+  <p>Starting from the "do nothing" code and applying every gate to every code found so far
+  (a breadth-first search) reaches every code with one logical qubit. The counts match the
+  known formula exactly: <b>315, 11,475 and 782,595 codes for 3, 4 and 5 qubits</b>. The
+  search also gives each code's shortest encoding circuit.</p>
+  <figure id="fig-key" class="wide">
+    <div class="plot" id="plot-key"></div>
+    <div class="key"><span class="k-rand k-bar">all 782,595 codes on 5 qubits</span><span class="k-stuck k-bar">the 2,592 perfect codes</span></div>
+    <figcaption><b>Figure 2.</b> How many gates each 5-qubit code needs, at least (log
+    scale), with all gates allowed. Only 0.33 % of codes are perfect, and all of them sit
+    near the far edge: 10 to 12 gates from the start, where a random circuit rarely goes.
+    There is no perfect code on 3 or 4 qubits, so there the target is the lowest K.
+    Hover for counts.</figcaption>
+  </figure>
+
+  <h2 id="s-agent">The agent</h2>
+  <p>The agent plays a short game. The board is the current code (its bit matrix) plus the
+  number of gates left; a move is one gate, or STOP. The game ends at STOP, at K = 0, or
+  after T<sub>max</sub> gates, set to twice the shortest perfect encoder (20 at n = 5).</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>RL piece</th><th>Here</th></tr></thead>
+    <tbody>
+      <tr><td>State</td><td>the code's canonical bit matrix (4 × 10 bits at n = 5) and the gates left</td></tr>
+      <tr><td>Action</td><td>H or S on any qubit, CNOT on any ordered pair, or STOP: 31 at n = 5</td></tr>
+      <tr><td>Reward</td><td>the drop in K, divided by the starting K, minus 0.001 per gate</td></tr>
+      <tr><td>Policy</td><td>a small network (two layers of 128) giving a probability for each action</td></tr>
+      <tr><td>Training</td><td>actor-critic policy gradient, 256 games per update</td></tr>
+    </tbody>
+  </table></div>
+  <p>Because the rewards add up, a game's total is (K<sub>start</sub> − K<sub>end</sub>)/K<sub>start</sub>
+  minus the gate cost: the agent is paid for a good final code and a short circuit.</p>
+
+  <h3 id="h-trap">The reward trap</h3>
+  <p>The start code at n = 5 has K = 0.0542. Most of that comes from a few likely pairs;
+  the last bad pairs to fix are unlikely ones (order p²), and fixing one earns only about
+  0.005 of the total reward. The agent learned to collect the easy 98 % and stop.</p>
+  <figure id="fig-learn" class="wide">
+    <div class="plot" id="plot-learn"></div>
+    <div class="key"><span class="k-learn">reward + bonus at K = 0 (3 seeds)</span><span class="k-disc">log reward (1 seed)</span><span class="k-stuck">plain reward</span><span class="k-an">the paper's reward</span></div>
+    <figcaption><b>Figure 3.</b> Share of training games that end on a perfect 5-qubit code.
+    With the plain reward, or the paper's per-step penalty, the agent settles on a code
+    with four leftover unlikely pairs (K/K<sub>start</sub> = 0.021) and stops exploring. A
+    bonus of +1 for reaching K = 0 fixes it on the first try; a logarithmic reward
+    (every halving of K pays the same) fixes it more slowly.</figcaption>
+  </figure>
+  <p>With the bonus, all 3 seeds learn a perfect code, and their circuits have 10 gates,
+  the shortest in the answer key (Figure 1 plays one). Its first stabilizer is XZZXI, the
+  same as in the textbook 5-qubit code. Every code found has distance 3 and the 5-qubit
+  code's weights (15 stabilizers of weight 4).</p>
+
+  <h2 id="s-vs">RL against search</h2>
+  <p>To compare fairly, every method pays for the same thing: one gate applied is one
+  evaluation, and the agent's training games count. The rivals are random circuits and
+  simulated annealing over the gate sequence (change one gate, keep the change if K drops,
+  and sometimes even if it rises).</p>
+  <figure id="fig-vs" class="wide">
+    <div class="plot" id="plot-vs"></div>
+    <div class="key"><span class="k-rand">random circuits</span><span class="k-an">simulated annealing</span><span class="k-disc">RL, first game that hits K = 0</span><span class="k-learn dash">RL, learned (bonus, 3 seeds)</span></div>
+    <figcaption><b>Figure 4.</b> Share of seeds that have found a perfect 5-qubit code
+    against evaluations spent (log scale), 10 seeds each except where marked. Hover for
+    numbers.</figcaption>
+  </figure>
+  <p><b>For one noise model, RL loses.</b> Annealing needs a median of 28,690 evaluations,
+  random circuits 40,600, the agent's first lucky game 62,586, and the agent needs
+  3.2 million before its policy reliably builds the code. Its early policy is random and
+  pays for 256 games per update. The search space is small enough that even random
+  circuits are a strong baseline. RL can only earn its place if one trained policy
+  replaces many searches.</p>
+
+  <h2 id="s-noise">One network for every noise level</h2>
+  <p>That is the paper's real claim, so I tested it on 4 qubits, where no code is perfect and
+  the best code really depends on the noise. The answer key says one code class is best
+  for all Z-heavy noise, from η = 0.5 to 10⁴. The only switch is on the X-heavy side,
+  near η = 0.012 at p = 0.05, and it moves with p. (A class groups codes by how many bad
+  pairs of each kind they have; codes in a class have the same K for every noise model.)</p>
+  <p>The network gets log η and log p as extra inputs. It trains on 7 values of η and
+  p = 0.01, 0.05 and 0.1, and is tested on 29 values of η at four p, one of which
+  (p = 0.03) it never saw. I trained six networks for 15 minutes each, 79 to 90 million
+  evaluations apiece.</p>
+  <figure id="fig-noise" class="wide">
+    <div class="choices" id="noise-p" role="group" aria-label="Choose the error rate p"></div>
+    <div class="plot" id="plot-noise"></div>
+    <div class="key"><span class="k-fill">trained on this noise</span><span class="k-open">never trained on</span><span class="k-ink dash">where the best code switches</span></div>
+    <p class="read" id="noise-read"></p>
+    <figcaption><b>Figure 5. Live.</b> The agent's code compared with the best possible one
+    (K / K*, 1 = best) across noise bias η, for one network. Choose p above. Left of the
+    dashed line, X-heavy noise calls for a different code; the agent keeps its usual one.</figcaption>
+  </figure>
+  <ul>
+    <li><b>The four networks that learned all give the same code class at every noise
+    level</b>: right at 7 of 12 trained points and 92 of 104 untrained ones. They ignore
+    their noise inputs.</li>
+    <li>That class is the best one everywhere except strongly X-heavy noise. There the best
+    class is up to 1.92 times better in K. It is not harder to build (5 gates against 7)
+    but it is 10 times rarer: 48 codes against 480.</li>
+    <li>I guessed the agent saw too few X-heavy examples, so three of the six networks drew
+    half of their games from X-heavy noise. It changed nothing. The other 2 of 6
+    networks got stuck early and never learned a good code.</li>
+  </ul>
+
+  <h3 id="h-cost">Is training worth it?</h3>
+  <p>Annealing, run separately at each of the 29 noise levels (p = 0.05, 10 seeds each),
+  found the exact best code every time, for 76,160 evaluations in total. One network costs
+  79 to 90 million evaluations to train, then at most 14 per noise model.</p>
+  <figure id="fig-cost" class="wide">
+    <div class="plot" id="plot-cost"></div>
+    <div class="key"><span class="k-an">annealing, a new search per noise model</span><span class="k-learn">one trained network</span></div>
+    <figcaption><b>Figure 6.</b> Total evaluations to get a code for N noise models (log
+    scales). Training pays off only after about 30,000 noise models, and even then the
+    network is wrong on the X-heavy side.</figcaption>
+  </figure>
+  <p>So at 4 qubits, "one network replaces many searches" does not hold. With only 11,475
+  codes, each search is cheap, and the agent settles on one robust code rather than a rule
+  that depends on the noise.</p>
+
+  <h2 id="s-past">Past brute force: 6 and 7 qubits</h2>
+  <p>On 6 qubits there are already 103 million codes, too many to list, so there is no answer
+  key; the only check is the definition: K = 0, and distance 3 by testing all 4ⁿ Pauli
+  strings. To be closer to real chips, the qubits sit on a line and CNOTs act only between
+  neighbors. Annealing now works from the bit rules directly; at 5 qubits it gives exactly
+  the same results as the lookup-table version.</p>
+  <figure id="fig-past" class="wide">
+    <div class="plot" id="plot-past"></div>
+    <div class="key"><span class="k-an dot">annealing, one seed</span><span class="k-disc dot">RL, first game at K = 0</span><span class="k-learn dot">RL, learned</span><span class="k-ink">median</span></div>
+    <figcaption><b>Figure 7.</b> Evaluations to reach a perfect code against the number of
+    qubits (log scale), all with T<sub>max</sub> = 24 gates. All 10 annealing seeds and all
+    3 RL seeds succeed at every size. Hover for details.</figcaption>
+  </figure>
+  <figure id="fig-found" class="wide">
+    <div class="choices" id="found-pick" role="group" aria-label="Choose a code"></div>
+    <div class="builder">
+      <div><div class="code-grid small" id="found-grid" role="img" aria-label="The chosen code: one row per stabilizer, one column per qubit."></div></div>
+      <div class="side"><p class="read" id="found-read"></p><p class="circ" id="found-circ"></p></div>
+    </div>
+    <figcaption><b>Figure 8. Live.</b> Codes the searches found on 7 qubits, and the Steane
+    code for comparison. A spare qubit shows up as a column with a single Z: that qubit
+    just stays in |0⟩.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Past 5 qubits the problem barely grows.</b> Of the 46 codes found on 6 and 7
+    qubits, 39 are the 5-qubit code plus one or two qubits that do nothing. All 6 RL
+    circuits at those sizes touch only qubits 1 to 5. K only asks for distance 3, and
+    padding the 5-qubit code is the cheapest way to get it. The other 7 are degenerate codes
+    with weight-2 stabilizers, such as the 5-qubit code plus a Bell pair.</li>
+    <li><b>No run found the Steane code.</b> Finding it would take a stricter goal, for
+    example CSS structure (only X-type and Z-type stabilizers) or using every qubit.</li>
+    <li><b>RL's cost stays flat</b> at about 2.2 to 2.6 million evaluations, because it
+    learns the same circuit at every size. Annealing gets 2.6 times more expensive from 5
+    to 7 qubits, so RL's extra cost falls from 10 times to 3.8 times. Three sizes of an easy
+    problem are not enough to call a crossover.</li>
+    <li><b>RL's circuits are shorter</b>, 12 to 15 gates against 14 to 20 for annealing after
+    removing gates it does not need, because RL pays for every gate.</li>
+  </ul>
+
+  <h2 id="s-wrong">What I got wrong first</h2>
+  <p><b>Where the best code changes.</b> I predicted that the best 4-qubit code would change
+  as the noise becomes Z-heavy (η above 0.5), so the first noise-aware test ran over
+  that range. The answer key showed one class wins all the way from 0.5 to 10⁴: there was
+  nothing to switch. The only switch is on the X-heavy side, so I moved the test there and
+  added p as a second input.</p>
+  <p><b>The reward.</b> I first used the plain reward, which looked clean on paper. At
+  5 qubits it hit the trap above: 3.5 % of games reached a perfect code around update 500,
+  then the policy gave them up for the safe near-perfect code. The paper's reward failed
+  the same way.</p>
+  <p><b>Why the noise-aware agent misses the X side.</b> I thought it saw too few X-heavy
+  examples. Training on far more of them changed nothing; the agent prefers the common,
+  robust code.</p>
+  <p><b>T<sub>max</sub> at 6 and 7 qubits.</b> I first gave annealing 40 gates, which made it
+  2 to 5 times cheaper. Padding means 12 gates are always enough, so I reran it at 24, the
+  same limit the agent had.</p>
+
+  <h2 id="s-checks">How each step was checked</h2>
+  <p>Each step had to pass a check before the next one started. Two checks failed, and
+  those failures are results.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Step</th><th>Check</th><th>Outcome</th></tr></thead>
+    <tbody>
+      <tr><td>1. Bits and gates</td><td>Every gate rule matches dense matrix conjugation</td><td class="pass">pass</td></tr>
+      <tr><td>2. Score K</td><td>The 5-qubit, Steane and Shor codes give K = 0 and distance 3</td><td class="pass">pass</td></tr>
+      <tr><td>3. Answer key</td><td>Code counts match the formula: 315, 11,475, 782,595</td><td class="pass">pass</td></tr>
+      <tr><td>4. Environment</td><td>Same K as the score code on 1,000 random circuits; annealing finds a perfect code from 10 of 10 seeds</td><td class="pass">pass</td></tr>
+      <tr><td>5. Agent</td><td>Finds a perfect 5-qubit code from 3 of 3 seeds</td><td class="pass">pass, with the bonus</td></tr>
+      <tr><td>6. RL vs search</td><td>Same budget unit, 10 seeds each</td><td>done: RL loses</td></tr>
+      <tr><td>7. Noise-aware agent</td><td>Within 10 % of the best on unseen noise, and switches code where the answer key does</td><td class="fail">fail: 92 of 104, but never switches</td></tr>
+      <tr><td>8. 6 and 7 qubits</td><td>Every code found has K = 0 and distance 3 by brute force</td><td class="pass">pass, 59 of 59</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="s-limits">Limits</h2>
+  <ul>
+    <li>The score counts only pairs of single-qubit errors, with perfect gates and perfect
+    measurements. It says nothing about decoding or about errors during the circuit.</li>
+    <li>p = 0.05 is high on purpose: at a realistic 10⁻³ the reward for the last pairs would
+    be even smaller.</li>
+    <li>One RL method (plain actor-critic with a small network) and one untuned annealing
+    schedule. A better agent might learn faster; the comparison is between these two.</li>
+    <li>Few seeds: 3 per RL setting, and 6 noise-aware networks, 2 of which got stuck.</li>
+    <li>The paper works with larger codes, other gate sets and its own reward, so this tests
+    its idea at small size; it does not repeat its numbers.</li>
+  </ul>
+
+  <h2 id="s-code">Code and papers</h2>
+  <ul>
+    <li>Code, with the plan, every check and every plot:
+    <a href="https://github.com/makotoyzc/COMP2026/tree/main/agentic/12_Reinforcement_Learning/RL_QEC_Codes">RL_QEC_Codes</a>.
+    The codes are plain NumPy bit arithmetic, the agent is PyTorch, and the page redoes the
+    bit rules in JavaScript.</li>
+    <li>J. Olle, R. Zen, M. Puviani and F. Marquardt, "Simultaneous discovery of quantum error
+    correction codes and encoders with a noise-aware reinforcement learning agent",
+    <a href="https://arxiv.org/abs/2311.04750">arXiv:2311.04750</a>.</li>
+    <li>R. Laflamme, C. Miquel, J. P. Paz and W. H. Zurek, "Perfect quantum error correcting
+    code", <a href="https://doi.org/10.1103/PhysRevLett.77.198">Phys. Rev. Lett. 77, 198 (1996)</a>.</li>
+    <li>E. Knill and R. Laflamme, "Theory of quantum error-correcting codes",
+    <a href="https://doi.org/10.1103/PhysRevA.55.900">Phys. Rev. A 55, 900 (1997)</a>.</li>
+  </ul>
 </main>
 <footer class="site-foot">
   Course: <a href="https://github.com/jimhalverson/COMP2026">PHYS 7321, Jim Halverson</a>.
   <a href="../">All projects</a>.
 </footer>
+<script type="module" src="qec.js"></script>
+<script type="module" src="../assets/outline.js"></script>
 </body>
 </html>

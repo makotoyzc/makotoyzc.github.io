@@ -1,0 +1,42 @@
+/* The quantum-codes page. Shared look is in ../assets/site.css; only this page's pieces are here. */
+
+/* a code drawn as a grid: one row per stabilizer generator, one column per qubit */
+.code-grid { display: grid; gap: 3px; width: max-content; max-width: 100%; font: 600 1rem/1 var(--sans); }
+.code-grid .cell { width: 2.4rem; height: 2.4rem; display: flex; align-items: center; justify-content: center; border-radius: 3px; color: #fff; }
+.code-grid .q { height: 1.4rem; color: var(--ink-soft); font-weight: 400; font-size: 0.8125rem; display: flex; align-items: center; justify-content: center; }
+.code-grid .I { background: #fff; border: 1px solid var(--rule); color: transparent; }
+.code-grid .X { background: var(--c0); } .code-grid .Y { background: var(--c1); } .code-grid .Z { background: var(--c2); }
+.code-grid.small .cell { width: 1.9rem; height: 1.9rem; font-size: 0.875rem; }
+.code-grid.small .q { width: 1.9rem; }
+
+.builder { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 1rem 2rem; align-items: start; }
+.builder .side { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+@media (max-width: 40rem) { .builder { grid-template-columns: 1fr; } }
+
+select { font: 400 0.9375rem/1.2 var(--sans); color: var(--ink); background: var(--panel); border: 1px solid #B8C0CE; border-radius: 4px; padding: 0.4rem 0.5rem; max-width: 100%; }
+.controls .pick { flex: 0 1 auto; }
+.controls [hidden] { display: none; }          /* beats .controls label { display: flex } */
+.read { font: 400 0.9375rem/1.5 var(--sans); font-variant-numeric: tabular-nums lining-nums; margin: 0; min-height: 3em; }
+.read b { font-weight: 600; }
+.circ { font: 400 0.875rem/1.5 var(--sans); color: var(--ink-soft); margin: 0; overflow-wrap: anywhere; min-height: 1.5em; }
+.circ b { color: var(--ink); font-weight: 600; }
+
+/* the K meter: share of the start code's score that is left */
+.meter { height: 0.6rem; background: var(--rule); border-radius: 3px; overflow: hidden; }
+.meter > div { height: 100%; background: var(--c3); transition: width 0.25s; }
+@media (prefers-reduced-motion: reduce) { .meter > div { transition: none; } }
+
+/* row of buttons that pick one item */
+.choices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.choices button { font-weight: 400; padding: 0.5rem 0.7rem; text-align: left; line-height: 1.25; }
+
+/* legend colors on this page */
+.key .k-rand { color: #8A93A6; } .key .k-an { color: var(--c1); } .key .k-disc { color: var(--c0); }
+.key .k-learn { color: var(--c2); } .key .k-stuck { color: var(--c3); } .key .k-ink { color: var(--ink); }
+.key .k-open::before { width: 0.55em; height: 0.55em; border: 1.5px solid var(--c0); border-radius: 50%; background: transparent; }
+.key .k-fill::before { width: 0.55em; height: 0.55em; border: 0; border-radius: 50%; background: var(--c0); }
+.key .k-sq::before { width: 0.6em; height: 0.6em; border: 1px solid var(--ink); border-radius: 0; background: var(--c1); }
+.key .k-bar::before { width: 0.65em; height: 0.85em; border: 0; background: currentColor; }
+
+.plot { min-height: 220px; }
+td.yes { color: #1E6B2E; font-weight: 600; } td.no { color: #A3261B; font-weight: 600; }
