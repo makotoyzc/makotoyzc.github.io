@@ -83,6 +83,7 @@
           <li><a href="#h-r5">5. Past 5 qubits</a></li>
         </ol></li>
       <li><a href="#s-wrong">What I got wrong first</a></li>
+      <li><a href="#s-agent">How I worked with the agent</a></li>
       <li><a href="#s-checks">How each step was checked</a></li>
       <li><a href="#s-limits">Limits</a></li>
       <li><a href="#s-code">Code and papers</a></li>
@@ -620,6 +621,18 @@
   <p><b>T<sub>max</sub> at 6 and 7 qubits.</b> I first gave annealing 40 gates, which made it 2 to 5
   times cheaper. Because padding means 12 gates are always enough, I reran it at 24 so it had
   the same limit as the agent.</p>
+
+  <h2 id="s-agent">How I worked with the agent</h2>
+  <p>I used Claude Code as the coding agent here too, and this project taught me why an answer
+  key matters. Reinforcement learning is easy to fool yourself with, because a training curve
+  can look great while the agent has found something trivial. So before any agent was trained,
+  the code listed every small code by brute force, and every result on this page is checked
+  against that list. The plan had one check per step (the bit rules against dense matrices, the
+  code counts against the known formula), and the agent stopped at each one so I could look at
+  the numbers before going on. Several findings came from checks that failed: the reward that
+  stalled at 98 %, the code switch I expected on the Z-heavy side that was not there, and the
+  trained agent that had only memorized one route. The agent made the coding fast; choosing the
+  questions and deciding when to believe an answer was my job.</p>
 
   <h2 id="s-checks">How each step was checked</h2>
   <p>Every step had to pass a check before the next one started, and the checks that failed turned

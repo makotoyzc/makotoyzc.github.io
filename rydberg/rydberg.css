@@ -50,3 +50,18 @@ button:disabled:hover { border-color: #B8C0CE; }
 .cut-svg { width: 100%; height: auto; display: block; margin: 0.25rem 0; cursor: ew-resize; touch-action: pan-y; user-select: none; }
 .cut-handle { outline: none; }
 .cut-handle:focus-visible line { stroke: var(--excited); stroke-width: 3; }
+
+/* the 2D subpage: photos on the 5 x 5 array */
+.g2-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1.25rem 2rem; }
+.g2-who { font: 400 0.8125rem/1.3 var(--sans); color: var(--ink-soft); margin: 0.4rem 0 0.25rem; }
+.g2-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.3rem; max-width: 20rem; }
+.g2-photo { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--rule); border-radius: 3px; }
+
+/* a card that leads on to another page of the project (here: the 2D first step) */
+.lead-on { display: grid; gap: 0.2rem; margin: 1.5rem 0 2rem; padding: 1rem 1.25rem 1.1rem; border: 1px solid var(--rule); border-left: 4px solid var(--c0); border-radius: 6px; background: var(--panel); text-decoration: none; color: var(--ink); font-family: var(--sans); max-width: 46rem; }
+.lead-on:hover { background: #F4F8FC; border-color: #B8C0CE; border-left-color: var(--c0); }
+.lead-on .lo-k { font-size: 0.8125rem; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.05em; }
+.lead-on .lo-t { font: 600 1.375rem/1.25 var(--serif); }
+.lead-on .lo-p { font-size: 0.9375rem; line-height: 1.45; color: var(--ink-soft); }
+.lead-on .lo-go { font-weight: 600; color: var(--c0); margin-top: 0.25rem; }
+.key .k-sq2::before { width: 0.6em; height: 0.6em; border: 0; border-radius: 0; background: currentColor; }

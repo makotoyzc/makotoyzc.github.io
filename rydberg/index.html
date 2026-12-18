@@ -38,6 +38,7 @@
 <main class="page">
   <nav class="subnav" aria-label="The Rydberg project">
     <a href="./" aria-current="page">The page</a>
+    <a href="2d/">A first step to 2D</a>
     <a href="equations/">Equations and glossary</a>
     <a href="numbers/">Numbers and questions</a>
   </nav>
@@ -68,11 +69,12 @@
           <li><a href="#h-n25">25 atoms</a></li>
           <li><a href="#h-ent">Entanglement</a></li>
         </ol></li>
+      <li><a href="#s-agent">How I worked with the agent</a></li>
       <li><a href="#s-checks">How each step was checked</a></li>
       <li><a href="#s-limits">Limits</a></li>
       <li><a href="#s-code">Code and references</a></li>
     </ol>
-    <p class="outline-more"><a href="equations/">Equations and glossary</a><a href="numbers/">Numbers and questions</a><a href="#talk">Talk slides</a></p>
+    <p class="outline-more"><a href="2d/">A first step to 2D</a><a href="equations/">Equations and glossary</a><a href="numbers/">Numbers and questions</a><a href="#talk">Talk slides</a></p>
   </nav>
 
   <figure class="wide" id="fig-glance">
@@ -596,6 +598,28 @@
   training range: the exact state there is almost a product state (entropy near 0), but
   the model's state has 0.03 to 0.05. That is the same failed extrapolation as in
   Figure 9, seen from another side.</p>
+
+  <a class="lead-on" href="2d/">
+    <span class="lo-k">Next page: a first step to 2D</span>
+    <span class="lo-t">The same transformer on a 5 × 5 array</span>
+    <span class="lo-p">After my talk I said I would try two dimensions. This is a first, small
+    version: 25 atoms on a square grid, checked against the exact answer for all 55,447 allowed
+    photos.</span>
+    <span class="lo-go">Go to the 2D page →</span>
+  </a>
+
+  <h2 id="s-agent">How I worked with the agent</h2>
+  <p>For this project I worked with Claude Code under one rule: one step at a time, and every
+  step ends in a check that I read before going on. It started with sub-agents
+  reading the papers in parallel, so I could see what RydbergGPT and the earlier works had
+  already done and where my question was new. The exact solver gave me an answer key for every
+  possible photo, which is what lets this page report a KL and a fidelity instead of only
+  observables. One check failed early: the photo code was right, but the textbook formula I
+  compared it with only holds with many more photos, so the check was changed to the exact
+  expected value. That taught me that a failed check is not always a bug in the code; sometimes
+  the test itself is wrong. I also asked for the transformer to be written out by hand in
+  PyTorch, with no library model classes, so that every layer of it is something I can
+  explain.</p>
 
   <h2 id="s-checks">How each step was checked</h2>
   <p>The project ran in steps, each with a check that had to pass before the next
