@@ -42,8 +42,8 @@
     <a href="../numbers/">Numbers and questions</a>
   </nav>
   <h1>Equations and glossary</h1>
-  <p class="lead">Here is every equation behind <a href="../">the quantum-codes page</a>, with one line on what
-  each piece does and its words in plain terms.</p>
+  <p class="lead">Every equation behind <a href="../">the quantum-codes page</a>, with one plain-language line on
+  what each piece does.</p>
 
   <h2 id="equations">Equations</h2>
   <h3>One qubit</h3>
@@ -53,8 +53,8 @@
   </div>
   <div class="eq">
     $$X = \begin{pmatrix}0&1\\1&0\end{pmatrix},\quad Z = \begin{pmatrix}1&0\\0&-1\end{pmatrix},\quad Y = iXZ,\qquad XZ = -ZX$$
-    <p>The three Pauli errors (bit flip, phase flip, and both), each a half turn of the Bloch sphere.
-  Any error on one qubit is a combination of I, X, Y and Z. <span class="see">See
+    <p>The three Pauli errors (bit flip, phase flip, both), each a half turn of the Bloch sphere. Any
+  single-qubit error combines I, X, Y and Z. <span class="see">See
   <a href="../primer/#fig-qubit">the primer, Figure 1</a>.</span></p>
   </div>
   <div class="eq">
@@ -77,33 +77,32 @@
   </div>
   <div class="eq">
     $$\langle a, b\rangle = \sum_{i=1}^{n} \big(x_i z'_i + z_i x'_i\big) \bmod 2$$
-    <p>The symplectic product gives 0 if the two strings commute and 1 if they anticommute, and every
-  check in the project is this one line. <span class="see">See <a href="../#fig-five">Figure
-  3</a>.</span></p>
+    <p>The symplectic product is 0 if two strings commute and 1 if they anticommute; every check in the
+  project is this line. <span class="see">See <a href="../#fig-five">Figure   3</a>.</span></p>
   </div>
   <div class="eq">
     $$\mathcal{C} = \{\,|\psi\rangle : S_k|\psi\rangle = |\psi\rangle,\ k = 1,\dots,n-1\,\}$$
-    <p>A stabilizer code with one logical qubit uses n − 1 commuting Pauli strings, and the stored
-  states are the ones all of them leave alone. <span class="see">See <a href="../#h-five">the
-  5-qubit code</a>.</span></p>
+    <p>A one-logical-qubit stabilizer code uses n − 1 commuting Pauli strings; stored states are the
+  ones all of them leave alone. <span class="see">See <a href="../#h-five">the   5-qubit
+  code</a>.</span></p>
   </div>
   <div class="eq">
     $$s_k(E) = \langle S_k, E\rangle, \qquad k = 1,\dots,n-1$$
-    <p>The syndrome, where check k reads −1 exactly when the error anticommutes with S<sub>k</sub>, and
-  the decoder maps each syndrome to the single-qubit error that causes it. <span class="see">See
+    <p>The syndrome: check k reads −1 when the error anticommutes with S<sub>k</sub>, and the decoder
+  maps each syndrome to its single-qubit error. <span class="see">See
   <a href="../#fig-five">Figure 3</a>.</span></p>
   </div>
   <div class="eq">
     $$2^{\,n-1} \;\ge\; 1 + 3n$$
-    <p>The quantum Hamming bound for one logical qubit and one error needs a syndrome for no error and
-  each of the 3n single-qubit errors, first met at n = 5 with equality (16 = 16).
-  <span class="see">See <a href="../#fig-five">Figure 3</a>.</span></p>
+    <p>The quantum Hamming bound for one logical qubit needs distinct syndromes for no error and all 3n
+  single-qubit errors, first met at n = 5 with equality (16 = 16). <span class="see">See
+  <a href="../#fig-five">Figure 3</a>.</span></p>
   </div>
   <div class="eq">
     $$\#\{\text{codes}\} = \prod_{i=0}^{n-2} \frac{2^{2(n-i)} - 1}{2^{\,i+1} - 1}: \quad 315,\ 11{,}475,\ 782{,}595,\ 103{,}378{,}275 \ \text{ for } n = 3,\dots,6$$
-    <p>The number of codes with one logical qubit (isotropic subspaces). My brute-force answer key
-  reaches these exact counts for n = 3, 4 and 5, while the n = 6 count is the formula alone.
-  <span class="see">See <a href="../#h-key">the answer key</a>.</span></p>
+    <p>Count of one-logical-qubit codes (isotropic subspaces). My brute-force answer key matches for n
+  = 3, 4 and 5, while the n = 6 count is the formula alone. <span class="see">See
+  <a href="../#h-key">the answer key</a>.</span></p>
   </div>
   <div class="eq">
     $$H:\ x_i \leftrightarrow z_i, \qquad S:\ z_i \mathrel{+}= x_i, \qquad \mathrm{CNOT}_{c\to t}:\ x_t \mathrel{+}= x_c,\ \ z_c \mathrel{+}= z_t \pmod 2$$
@@ -112,8 +111,8 @@
   </div>
   <div class="eq">
     $$\text{canonical form} = \text{reduced row echelon form of } (S_1; \dots; S_{n-1}) \text{ over } \mathrm{GF}(2)$$
-    <p>Two lists of stabilizers give the same code exactly when their canonical forms match, which is
-  both the agent's input and the answer key's lookup key.</p>
+    <p>Two stabilizer lists define the same code when their canonical forms match, which serves as both
+  the agent's input and the answer key's lookup.</p>
   </div>
 
   <h3>When errors can be corrected</h3>
@@ -125,27 +124,27 @@
   </div>
   <div class="eq">
     $$\text{pair } (a, b) \text{ is bad} \iff \langle S_k, E_aE_b\rangle = 0 \ \text{for all } k \ \text{ and } \ E_aE_b \notin \langle S_1,\dots,S_{n-1}\rangle$$
-    <p>For a stabilizer code, the product flips no check and is not a stabilizer, which makes it a
-  logical operator so the decoder cannot tell the two errors apart. <span class="see">See
+    <p>In a stabilizer code, a product that flips no check and is not a stabilizer is a logical
+  operator, so the decoder cannot tell the two errors apart. <span class="see">See
   <a href="../#fig-five">Figure 3</a>, two errors.</span></p>
   </div>
   <div class="eq">
     $$K = \sum_{\text{bad pairs } a&lt;b} w_a\, w_b, \qquad w_I = 1,\ w_X = p_X,\ w_Y = p_Y,\ w_Z = p_Z$$
-    <p>The score is my simple version of the weighted Knill–Laflamme sum in Olle et al. over the
-  identity and the 3n single-qubit errors, where K = 0 means every single-qubit error is
-  correctable. <span class="see">See <a href="../#fig-circuit">Figure 4</a>.</span></p>
+    <p>My simple version of Olle et al.'s weighted Knill–Laflamme sum over the identity and 3n
+  single-qubit errors, where K = 0 means every single-qubit error is correctable.
+  <span class="see">See <a href="../#fig-circuit">Figure 4</a>.</span></p>
   </div>
   <div class="eq">
     $$d = \min\{\,\mathrm{wt}(P) : \langle S_k, P\rangle = 0\ \forall k,\ P \notin \langle S\rangle\,\}, \qquad K = 0 \iff d \ge 3$$
-    <p>The code distance is the fewest qubits a logical operator touches, checked by trying all 4ⁿ
-  Pauli strings, and K = 0 is the same as d ≥ 3 when all p<sub>i</sub> &gt; 0.
-  <span class="see">See <a href="../#h-r5">Result 5</a>.</span></p>
+    <p>Code distance is the fewest qubits a logical operator touches (checked across all 4ⁿ Pauli
+  strings), and K = 0 matches d ≥ 3 when all p<sub>i</sub> &gt; 0. <span class="see">See
+  <a href="../#h-r5">Result 5</a>.</span></p>
   </div>
   <div class="eq">
     $$p_L(p) = \sum_{w=0}^{5} F_w \left(\tfrac{p}{3}\right)^{w} (1-p)^{5-w}, \qquad F = (0, 0, 90, 210, 270, 198)$$
-    <p>The chance per round that the agent's code fails under depolarizing noise across all 4⁵ = 1,024
-  error patterns, where F<sub>w</sub> of the patterns with w errors fool the decoder. It is 9.8
-  × 10⁻⁴ at p = 1 % and beats a bare qubit below p ≈ 0.138. <span class="see">See
+    <p>Failure chance per round for the agent's code under depolarizing noise across all 4⁵ = 1,024
+  error patterns, where F<sub>w</sub> of those with w errors fool the decoder: 9.8 × 10⁻⁴ at p =
+  1 %, beating a bare qubit below p ≈ 0.138. <span class="see">See
   <a href="../#fig-protect">Figure 1</a>.</span></p>
   </div>
   <div class="eq">
@@ -156,15 +155,14 @@
   <h3>The agent</h3>
   <div class="eq">
     $$r_t = \frac{K_{t-1} - K_t}{K_0} - c + \mathbb{1}[K_t = 0], \qquad c = 10^{-3}$$
-    <p>Reward A with the bonus combines the drop in K, a small price per gate, and +1 for a perfect
-  code, since without the bonus the agent stopped at 98 %. <span class="see">See
-  <a href="../#fig-learn">Figure 7</a>.</span></p>
+    <p>Reward A combines the drop in K, a small gate cost, and a +1 bonus for a perfect code, since
+  without it the agent stopped at 98 %. <span class="see">See   <a href="../#fig-learn">Figure
+  7</a>.</span></p>
   </div>
   <div class="eq">
     $$r_t^{\log} = \log\!\Big(\frac{K_{t-1}}{K_0} + \epsilon\Big) - \log\!\Big(\frac{K_t}{K_0} + \epsilon\Big) - c, \qquad r_t^{B} = -\frac{K_t}{K_0}$$
-    <p>The two other rewards I tried: the log reward pays the same for every halving of K, while reward
-  B is the paper's per-step penalty. <span class="see">See <a href="../#fig-learn">Figure
-  7</a>.</span></p>
+    <p>Other rewards I tried: the log reward pays equally for every halving of K, while reward B is the
+  paper's per-step penalty. <span class="see">See <a href="../#fig-learn">Figure   7</a>.</span></p>
   </div>
   <div class="eq">
     $$G_t = \sum_{t' \ge t} r_{t'}, \qquad A_t = G_t - V(s_t)$$
@@ -172,24 +170,23 @@
   </div>
   <div class="eq">
     $$\mathcal{L}(\theta) = -\big\langle \log\pi_\theta(a_t \mid s_t)\,\hat A_t\big\rangle + \tfrac12\big\langle (G_t - V(s_t))^2\big\rangle - \beta\,\big\langle H[\pi_\theta(\cdot\mid s_t)]\big\rangle, \quad \beta = 0.01$$
-    <p>The actor-critic loss combines policy gradient, critic regression and entropy bonus, where
-  $\hat A_t$ is the advantage normalized over the 256 games of a batch. <span class="see">See
+    <p>Actor-critic loss combining policy gradient, critic regression and entropy bonus, where
+  $\hat A_t$ is the advantage normalized over each 256-game batch. <span class="see">See
   <a href="../#fig-policy">Figure 6</a>.</span></p>
   </div>
 
   <h3>The rival and the cost</h3>
   <div class="eq">
     $$E = \min_t \frac{K_t}{K_0}, \qquad P(\text{keep}) = \min\!\big(1, e^{-\Delta E/T}\big), \qquad T_k = T_0\Big(\frac{T_1}{T_0}\Big)^{k/(N-1)}$$
-    <p>Simulated annealing on a list of T<sub>max</sub> gates changes one gate, keeps it by the
-  Metropolis rule, and cools from T<sub>0</sub> = 0.3 to T<sub>1</sub> = 0.001.
-  <span class="see">See <a href="../#fig-vs">Figure 8</a>.</span></p>
+    <p>Simulated annealing on T<sub>max</sub> gates swaps one gate per step by the Metropolis rule,
+  cooling from T<sub>0</sub> = 0.3 to T<sub>1</sub> = 0.001. <span class="see">See
+  <a href="../#fig-vs">Figure 8</a>.</span></p>
   </div>
   <div class="eq">
     $$N^* = \frac{C_\text{train}}{c_\text{search} - c_\text{policy}} = \frac{87{,}064{,}561}{2{,}626 - 14} \approx 33{,}000$$
-    <p>How many noise models it takes before training one network costs less than a new annealing
-  search for each, using 2,626 evaluations per search on average and at most 14 for the trained
-  network (the one in Figure 9). <span class="see">See <a href="../#fig-cost">Figure
-  10</a>.</span></p>
+    <p>Noise models needed before training one network beats a new annealing search for each, using
+  2,626 evaluations per search on average and at most 14 for Figure 9's trained network.
+  <span class="see">See <a href="../#fig-cost">Figure   10</a>.</span></p>
   </div>
 
   <h2 id="glossary">Glossary</h2>

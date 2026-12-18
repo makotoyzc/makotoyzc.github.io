@@ -44,19 +44,19 @@
   </nav>
   <h1>Quantum error correction from scratch</h1>
   <p class="lead">Two ideas carry <a href="../">the quantum-codes page</a>: one is that a qubit goes wrong in only
-  three basic ways, and the other is that a code catches an error without reading the data it
-  protects. This page builds both up with two figures you can play with.</p>
+  three basic ways, and the other is that a code catches errors without reading the data. The
+  two figures below let you play with both.</p>
 
   <h2 id="h-qubit">A qubit and its three errors</h2>
   <p>A qubit's state is</p>
   $$|\psi\rangle = \cos\tfrac{\theta}{2}\,|0\rangle + e^{i\varphi}\sin\tfrac{\theta}{2}\,|1\rangle,$$
-  <p>which is a point on the Bloch sphere at polar angle θ and azimuth φ. Both gates and errors turn
-  the sphere, and three errors are enough to describe all of them:</p>
+  <p>a point on the Bloch sphere at polar angle θ and azimuth φ. Gates and errors both turn the
+  sphere, and three errors describe them all:</p>
   $$X = \begin{pmatrix}0&1\\1&0\end{pmatrix},\qquad Z = \begin{pmatrix}1&0\\0&-1\end{pmatrix},\qquad Y = iXZ .$$
-  <p>Here X is a bit flip, while Z is a phase flip that leaves |0⟩ and |1⟩ alone but turns |+⟩ = (|0⟩
-  + |1⟩)/√2 into |−⟩, and Y is both. A real error is some mix of I, X, Y and Z, yet measuring a
-  code's checks collapses that mix onto one of the four. Therefore, a code that undoes X, Y and
-  Z on a qubit undoes every error on it.</p>
+  <p>X is a bit flip, Z is a phase flip that leaves |0⟩ and |1⟩ alone while turning |+⟩ = (|0⟩ +
+  |1⟩)/√2 into |−⟩, and Y is both. Any real error is a mix of I, X, Y and Z, and measuring a
+  code's checks collapses it onto one of those four. Therefore, a code that undoes X, Y and Z
+  undoes every error on that qubit.</p>
 
   <figure class="wide" id="fig-qubit">
     <div class="qubit-wrap">
@@ -71,18 +71,17 @@
         <p class="read" id="q-what" aria-live="polite"></p>
       </div>
     </div>
-    <figcaption><b>Figure 1. Live.</b> One qubit, where the arrow shows the state with |0⟩ at the top and |1⟩ at
-    the bottom. Each button turns the sphere: X, Y and Z by half a turn about their axes, H
-    about the x + z diagonal, and S by a quarter turn about z. The trail shows the path, and you
-    can drag the sphere to look from another side.</figcaption>
+    <figcaption><b>Figure 1. Live.</b> One qubit, with |0⟩ at the top and |1⟩ at the bottom. Each button turns
+    the sphere: X, Y and Z by half a turn about their axes, H about the x + z diagonal, and S by
+    a quarter turn about z. The trail marks the path; drag the sphere to look from another side.</figcaption>
   </figure>
 
   <h2 id="h-rep">Catching an error without looking</h2>
-  <p>There are two reasons this is harder than classical error correction: an unknown quantum state
-  cannot be copied, and measuring it destroys the superposition. The way around both is to
-  measure only parities. The three-qubit code stores α|0⟩ + β|1⟩ as α|000⟩ + β|111⟩ and measures
-  $Z_1Z_2$ and $Z_2Z_3$, asking "do qubits 1 and 2 agree?" and "do qubits 2 and 3 agree?" Those
-  answers point to a flipped qubit and say nothing about α or β.</p>
+  <p>Two rules make this harder than classical error correction: an unknown quantum state cannot be
+  copied, and measuring destroys its superposition. Measuring only parities gets around both.
+  The three-qubit code stores α|0⟩ + β|1⟩ as α|000⟩ + β|111⟩ and measures $Z_1Z_2$ and $Z_2Z_3$,
+  checking whether qubits 1 and 2 agree and whether 2 and 3 agree. Those answers locate a
+  flipped qubit without saying anything about α or β.</p>
 
   <figure class="wide panel" id="fig-rep">
     <div class="controls">
@@ -93,17 +92,15 @@
     <svg id="rep-svg" viewBox="0 0 520 190" role="img" aria-label="Three qubits in a row and two parity checks above them. Click a qubit to hit it with the chosen error."></svg>
     <p class="rep-state" id="rep-state" aria-live="polite"></p>
     <p class="read" id="rep-read" aria-live="polite"></p>
-    <figcaption><b>Figure 2. Live.</b> The three-qubit code. Click a qubit to hit it and then measure. One bit
-    flip is found and undone, whereas two bit flips fool the checks into "fixing" the wrong
-    qubit and a phase flip is invisible to them. Both failures matter because a real code must
-    catch errors of both kinds, and only one at a time.</figcaption>
+    <figcaption><b>Figure 2. Live.</b> The three-qubit code. Click a qubit to hit it, then measure. One bit flip
+    is caught and undone, while two fool the checks into "fixing" the wrong qubit and a phase
+    flip goes unseen. A real code has to catch both kinds, though only one error at a time.</figcaption>
   </figure>
 
   <h2 id="h-next">Where this leads</h2>
-  <p>Still, the three-qubit code fails in two ways, since it is blind to phase flips and two errors
-  at once fool it. Five qubits are the fewest that fix the first problem for any single error,
-  and finding such codes along with the shortest circuits that build them is what the agent on
-  the main page does.</p>
+  <p>Still, the three-qubit code misses phase flips and breaks under two errors at once. Five qubits
+  are the fewest that fix any single error, and finding such codes and their shortest circuits
+  is what the agent on the main page does.</p>
   <a class="lead-on" href="../#h-five">
     <span class="lo-k">Back to the page</span>
     <span class="lo-t">The 5-qubit code</span>

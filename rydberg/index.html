@@ -609,17 +609,15 @@
   </a>
 
   <h2 id="s-agent">How I worked with the agent</h2>
-  <p>For this project I worked with Claude Code under one rule: one step at a time, and every
-  step ends in a check that I read before going on. It started with sub-agents
-  reading the papers in parallel, so I could see what RydbergGPT and the earlier works had
-  already done and where my question was new. The exact solver gave me an answer key for every
-  possible photo, which is what lets this page report a KL and a fidelity instead of only
-  observables. One check failed early: the photo code was right, but the textbook formula I
-  compared it with only holds with many more photos, so the check was changed to the exact
-  expected value. That taught me that a failed check is not always a bug in the code; sometimes
-  the test itself is wrong. I also asked for the transformer to be written out by hand in
-  PyTorch, with no library model classes, so that every layer of it is something I can
-  explain.</p>
+  <p>I worked with Claude Code under one rule: one step at a time, each ending in a check I read
+  before going on. First, sub-agents read the papers in parallel so I could see what RydbergGPT
+  and earlier work had done and where my question was new. The exact solver gave me an answer
+  key for every possible photo, which lets this page report KL and fidelity instead of only
+  observables. One check failed early: the photo code was right, but the textbook formula I used
+  only holds with many more photos, so the check was changed to the exact expected value. That
+  taught me a failed check is not always a code bug; sometimes the test itself is wrong. I also
+  had the transformer written by hand in PyTorch, without library model classes, so I can
+  explain every layer.</p>
 
   <h2 id="s-checks">How each step was checked</h2>
   <p>The project ran in steps, each with a check that had to pass before the next

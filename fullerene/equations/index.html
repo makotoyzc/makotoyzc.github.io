@@ -43,34 +43,33 @@
     <a href="../numbers/">Numbers and questions</a>
   </nav>
   <h1>Equations and glossary</h1>
-  <p class="lead">Here are all the equations behind <a href="../">the C₆₀ page</a>, along with one line on what
-  each piece does and the terms put in plain words.</p>
+  <p class="lead">All equations behind <a href="../">the C₆₀ page</a>, with one line on what each piece does in
+  plain words.</p>
 
   <h2 id="equations">Equations</h2>
   <h3>The energy model</h3>
   <div class="eq">
     $$E_\text{tot} = 2\sum_{n=1}^{2N}\varepsilon_n + \sum_{i=1}^{N} f(x_i), \qquad x_i = \sum_{j\neq i}\phi(r_{ij}), \qquad H\,\mathbf c_n = \varepsilon_n\,\mathbf c_n$$
-    <p>This is the carbon tight-binding model of Xu, Wang, Chan and Ho (1992). Each atom brings four
-  orbitals and four electrons, so H is 4N × 4N (240 × 240 for C₆₀) with two electrons in each of
-  the lowest 2N levels, and the second sum is the repulsion of the atomic cores.
-  <span class="see">See <a href="../#fig-tb">Figure 4</a>.</span></p>
+    <p>Carbon tight-binding model of Xu, Wang, Chan and Ho (1992). Each atom brings four orbitals and
+  four electrons, giving a 4N × 4N Hamiltonian H (240 × 240 for C₆₀) with two electrons in each
+  of the lowest 2N levels, plus core repulsion in the second sum. <span class="see">See
+  <a href="../#fig-tb">Figure 4</a>.</span></p>
   </div>
   <div class="eq">
     $$H_{ii} = \operatorname{diag}(E_s, E_p, E_p, E_p), \qquad E_s = -2.99\ \text{eV}, \quad E_p = 3.71\ \text{eV}$$
-    <p>The on-site block, giving the energy of an electron in the s orbital or a p orbital of its own
-  atom. <span class="see">See <a href="../#fig-tb">Figure 4</a>.</span></p>
+    <p>The on-site block: the energy of an electron in its own atom's s or p orbital.
+  <span class="see">See <a href="../#fig-tb">Figure 4</a>.</span></p>
   </div>
   <div class="eq">
     $$\begin{gathered}\begin{aligned} H_{s,s} &= V_{ss\sigma}\,s(r), & H_{s,p_a} &= u_a V_{sp\sigma}\,s(r), \\ H_{p_a,s} &= -u_a V_{sp\sigma}\,s(r), & H_{p_a,p_b} &= \big[u_a u_b\,(V_{pp\sigma} - V_{pp\pi}) + \delta_{ab}V_{pp\pi}\big]\,s(r) \end{aligned} \\ V_{ss\sigma} = -5.0, \quad V_{sp\sigma} = 4.7, \quad V_{pp\sigma} = 5.5, \quad V_{pp\pi} = -1.55\ \text{eV} \end{gathered}$$
-    <p>The Slater–Koster hoppings between orbitals on atoms i and j at distance r, where u is the unit
-  vector from i to j and a, b are x, y or z. The four V values are the hoppings at r = r₀, and
-  s(r) shrinks them with distance. <span class="see">See <a href="../#fig-tb">Figure
-  4</a>.</span></p>
+    <p>Slater–Koster hoppings between atoms i and j at distance r, where u is the unit vector from i to
+  j and a, b are x, y or z. The four V values are hoppings at r = r₀, scaled by s(r).
+  <span class="see">See <a href="../#fig-tb">Figure   4</a>.</span></p>
   </div>
   <div class="eq">
     $$\begin{gathered} s(r) = \Big(\frac{r_0}{r}\Big)^{n}\exp\Big\{n\Big[-\Big(\frac{r}{r_c}\Big)^{n_c} + \Big(\frac{r_0}{r_c}\Big)^{n_c}\Big]\Big\} \\ r_0 = 1.536329\ \text{\AA}, \quad n = 2, \quad n_c = 6.5, \quad r_c = 2.18\ \text{\AA} \end{gathered}$$
-    <p>This controls how every hopping shrinks with bond length: it is 1 at r₀, and the steep power
-  n<sub>c</sub> makes it fall fast beyond r<sub>c</sub>.</p>
+    <p>Scaling with bond length: 1 at r₀, with the steep power n<sub>c</sub> making it drop fast beyond
+  r<sub>c</sub>.</p>
   </div>
   <div class="eq">
     $$\begin{gathered} \phi(r) = \phi_0\Big(\frac{d_0}{r}\Big)^{m}\exp\Big\{m\Big[-\Big(\frac{r}{d_c}\Big)^{m_c} + \Big(\frac{d_0}{d_c}\Big)^{m_c}\Big]\Big\} \\ \phi_0 = 8.18555\ \text{eV}, \quad m = 3.30304, \quad m_c = 8.6655, \quad d_c = 2.1052\ \text{\AA}, \quad d_0 = 1.64\ \text{\AA} \end{gathered}$$
@@ -78,190 +77,172 @@
   </div>
   <div class="eq">
     $$\begin{gathered} g(r) = g(r_1) + g'(r_1)\,(r - r_1) + c_2\,(r - r_1)^2 + c_3\,(r - r_1)^3 \quad \text{for } r_1 \le r &lt; r_m \\ g(r_m) = g'(r_m) = 0, \qquad g = 0 \ \text{ for } r \ge r_m = 2.6\ \text{\AA} \end{gathered}$$
-    <p>The smooth cutoff uses g = s with r₁ = 2.45 Å and g = φ with r₁ = 2.57 Å. At r₁, the cubic takes
-  over and reaches zero with zero slope at 2.6 Å, and those two conditions fix c₂ and c₃ (the
-  paper's rule, which reproduces its Table 2). Beyond 2.6 Å atoms do not interact.</p>
+    <p>The smooth cutoff uses g = s (r₁ = 2.45 Å) and g = φ (r₁ = 2.57 Å). From r₁, a cubic reaches
+  zero with zero slope at 2.6 Å, fixing c₂ and c₃ (reproducing the paper's Table 2). Beyond 2.6
+  Å, atoms do not interact.</p>
   </div>
   <div class="eq">
     $$\begin{gathered} f(x) = \sum_{k=0}^{4} C_k\,x^k \ \ (x \le 100\ \text{eV}), \qquad f(x) = f(100) + f'(100)\,(x - 100) \ \ (x &gt; 100\ \text{eV}) \\ C_0 = -2.5909765118191, \quad C_1 = 0.5721151498619, \quad C_2 = -1.7896349903996\times10^{-3} \\ C_3 = 2.3539221516757\times10^{-5}, \quad C_4 = -1.24251169551587\times10^{-7} \end{gathered}$$
-    <p>Atom i's core repulsion depends on all its neighbors at once through x<sub>i</sub> (x and f in
-  eV). Because the published quartic peaks at x = 146.5 eV and then falls, atoms pushed together
-  would attract without limit, so past x = 100 eV I continue it along its tangent line. Real
-  structures sit near x ≈ 50 eV (49.3 for C₆₀), which means only atoms closer than about 1.2 Å
-  feel the change.</p>
+    <p>Atom i's core repulsion depends on all neighbors through x<sub>i</sub> (x and f in eV). Because
+  the published quartic peaks at x = 146.5 eV and then falls, overlapping atoms would attract
+  without limit, so past x = 100 eV I extend it along its tangent. Real structures sit near x ≈
+  50 eV (49.3 for C₆₀), so only atoms closer than about 1.2 Å feel this fix.</p>
   </div>
   <div class="eq">
     $$E_b = \frac{E_\text{tot}}{N} - E_\text{atom}, \qquad E_\text{atom} = 2E_s + 2E_p + C_0 = -1.151\ \text{eV}$$
-    <p>This is the binding energy per atom relative to free atoms (negative means bound), where a free
-  atom has two s and two p electrons and f(0) = C₀. Relaxed C₆₀ gives E<sub>ref</sub> = −6.8575
-  eV/atom (the target of every search) and graphite gives −7.26, though only differences matter.
-  The paper plots E<sub>tot</sub>/N, which is 1.151 eV/atom lower, and Deaven and Ho's energies
-  sit another 1.38 eV/atom below that. <span class="see">See <a href="../#fig-relax">Figure
-  6</a>.</span></p>
+    <p>Binding energy per atom relative to free atoms (negative means bound), with two s and two p
+  electrons per free atom and f(0) = C₀. Relaxed C₆₀ gives E<sub>ref</sub> = −6.8575 eV/atom and
+  graphite −7.26, though only differences matter. The paper plots E<sub>tot</sub>/N (1.151
+  eV/atom lower), and Deaven and Ho sit another 1.38 eV/atom below that. <span class="see">See
+  <a href="../#fig-relax">Figure   6</a>.</span></p>
   </div>
   <div class="eq" id="eq-local">
     $$E_i = \sum_{\alpha\,\in\,i} (\rho H)_{\alpha\alpha} + f(x_i) - E_\text{atom}, \qquad \rho = 2\sum_{n=1}^{2N}\mathbf c_n\mathbf c_n^{\mathsf T}, \qquad \frac{1}{N}\sum_{i=1}^{N} E_i = E_b$$
-    <p>This is how the page splits the energy into one share per atom, with α running over atom i's
-  four orbitals and ρ as the density matrix of the filled levels. Because Tr(ρH) =
-  2Σε<sub>n</sub>, the shares add up exactly to the total, and their mean is the binding energy
-  per atom. <span class="see">See <a href="../#fig-edges">Figure 2</a>.</span></p>
+    <p>Per-atom energy split, with α over atom i's four orbitals and ρ the filled-level density matrix.
+  Since Tr(ρH) = 2Σε<sub>n</sub>, the shares sum exactly to the total and average to the binding
+  energy per atom. <span class="see">See <a href="../#fig-edges">Figure 2</a>.</span></p>
   </div>
   <div class="eq">
     $$\mathbf F_a = -\frac{\partial E_\text{tot}}{\partial\mathbf R_a} = -\operatorname{Tr}\Big(\rho\,\frac{\partial H}{\partial\mathbf R_a}\Big) - \sum_i f'(x_i)\,\frac{\partial x_i}{\partial\mathbf R_a}, \qquad \frac{\partial\varepsilon_n}{\partial\mathbf R_a} = \mathbf c_n^{\mathsf T}\,\frac{\partial H}{\partial\mathbf R_a}\,\mathbf c_n$$
-    <p>This is the force on atom a. By the Hellmann–Feynman theorem (right), each level moves by the
-  average change of H over its own orbital, so the orbitals need no derivatives. These forces
-  match finite differences to 5 × 10⁻⁸ eV/Å or better; they stay exact while the gap is open,
-  and with an electronic temperature (below) they are exact everywhere. <span class="see">See
-  <a href="../#fig-relax">Figure 6</a>.</span></p>
+    <p>Force on atom a. By the Hellmann–Feynman theorem (right), each level moves by the average change
+  of H over its orbital, so orbitals need no derivatives. Forces match finite differences to 5 ×
+  10⁻⁸ eV/Å or better, staying exact when the gap is open and everywhere with an electronic
+  temperature (below). <span class="see">See   <a href="../#fig-relax">Figure 6</a>.</span></p>
   </div>
 
   <h3>Why a cage has 12 pentagons</h3>
   <div class="eq">
     $$V - E + F = 2, \qquad 3V = 2E, \qquad \sum_k k\,n_k = 2E, \qquad F = \sum_k n_k$$
-    <p>Euler's formula for a closed cage with V atoms, E bonds and F rings, where n<sub>k</sub> of them
-  have k sides. Because every atom has three bonds and every bond has two ends, 3V = 2E, and
-  since every bond borders two rings, the ring sizes add up to 2E. For C₆₀ that gives 60 − 90 +
-  32 = 2. <span class="see">See <a href="../#fig-euler">Figure 3</a>.</span></p>
+    <p>Euler's formula for a closed cage of V atoms, E bonds and F rings (n<sub>k</sub> with k sides).
+  Three bonds per atom give 3V = 2E, and two rings per bond make the ring sizes sum to 2E. For
+  C₆₀, 60 − 90 + 32 = 2. <span class="see">See <a href="../#fig-euler">Figure 3</a>.</span></p>
   </div>
   <div class="eq">
     $$6F - 2E = 12 \;\Longrightarrow\; \sum_k (6 - k)\,n_k = 12 \;\Longrightarrow\; n_5 - n_7 = 12, \qquad n_6 = \frac{V}{2} - 10 \ \text{ if } n_7 = 0$$
-    <p>Because hexagons count zero, any closed cage of three-bonded atoms needs 12 more pentagons than
-  heptagons at any size. With only pentagons and hexagons it has exactly 12 pentagons and V/2 −
-  10 hexagons (20 for C₆₀). The GA obeyed this along the way: at mating 496, seed 1's best
-  cluster was a closed cage with 15 pentagons, 14 hexagons and 3 heptagons.
-  <span class="see">See <a href="../#fig-euler">Figure 3</a>.</span></p>
+    <p>Since hexagons count zero, any three-bonded closed cage has 12 more pentagons than heptagons.
+  With only pentagons and hexagons, that leaves 12 pentagons and V/2 − 10 hexagons (20 for C₆₀).
+  Seed 1 obeyed this mid-run: at mating 496 its best cage had 15 pentagons, 14 hexagons and 3
+  heptagons. <span class="see">See <a href="../#fig-euler">Figure 3</a>.</span></p>
   </div>
 
   <h3>Vibrations</h3>
   <div class="eq">
     $$E(\mathbf R_0 + \mathbf u) \approx E(\mathbf R_0) + \frac12\sum_{a,b} K_{ab}\,u_a u_b, \qquad K_{ab} = \frac{\partial^2 E}{\partial u_a\,\partial u_b} \approx -\frac{F_b(u_a + h) - F_b(u_a - h)}{2h}$$
-    <p>Near the minimum R₀, the energy is a bowl in all 3N = 180 directions, and the Hessian K (not H,
-  which is the Hamiltonian) holds its curvatures. After relaxing C₆₀ tightly, I build it from
-  central differences of the analytic forces using h = 10⁻⁴ Å. <span class="see">See
-  <a href="../#fig-vib">Figure 5</a>.</span></p>
+    <p>Near the minimum R₀, the energy is a bowl in 3N = 180 directions, with curvatures in the Hessian
+  K (not H, the Hamiltonian). After tightly relaxing C₆₀, I build K by central differences of
+  the analytic forces with h = 10⁻⁴ Å. <span class="see">See   <a href="../#fig-vib">Figure
+  5</a>.</span></p>
   </div>
   <div class="eq">
     $$M^{-1/2}\,K\,M^{-1/2}\,\mathbf e_k = \omega_k^2\,\mathbf e_k \;\;\to\;\; \frac{K}{m_\text{C}}\,\mathbf e_k = \omega_k^2\,\mathbf e_k, \qquad m_\text{C} = 12.011\ \text{amu}$$
-    <p>This is Newton's law for small motions, solved mode by mode. Since all atoms have the same mass
-  (natural carbon, as in the measured C₆₀), mass weighting just means dividing by m<sub>C</sub>,
-  and each eigenvector e<sub>k</sub> is a normal mode. <span class="see">See
-  <a href="../#fig-vib">Figure 5</a>.</span></p>
+    <p>Newton's law for small motions, solved mode by mode. Since every atom has natural carbon's mass,
+  mass weighting just divides by m<sub>C</sub>, and each eigenvector e<sub>k</sub> is a normal
+  mode. <span class="see">See   <a href="../#fig-vib">Figure 5</a>.</span></p>
   </div>
   <div class="eq">
     $$\tilde\nu_k = \frac{\omega_k}{2\pi c}, \qquad \tilde\nu\ [\text{cm}^{-1}] = 521.4709\,\sqrt{\omega^2\ [\text{eV}\,\text{\AA}^{-2}\,\text{amu}^{-1}]}$$
-    <p>When energies are in eV, lengths in Å and masses in amu, ω² comes out in eV/(Å² amu), so one
-  factor turns its square root into a wavenumber in cm⁻¹, the unit of the measured spectra.
-  <span class="see">See <a href="../#fig-vib">Figure 5</a>.</span></p>
+    <p>With eV, Å and amu, ω² is in eV/(Å² amu), so one factor converts its square root to cm⁻¹, the
+  measured unit. <span class="see">See <a href="../#fig-vib">Figure 5</a>.</span></p>
   </div>
   <div class="eq">
     $$3N - 6 = 174: \qquad 2A_g + 3T_{1g} + 4T_{2g} + 6G_g + 8H_g + A_u + 4T_{1u} + 5T_{2u} + 6G_u + 7H_u$$
-    <p>Out of 180 directions, 3 shifts and 3 turns of the whole cage cost no energy, leaving 174
-  vibrations that symmetry groups into 46 distinct frequencies with these labels. Only the 4
-  T<sub>1u</sub> modes show in infrared and the 2 A<sub>g</sub> and 8 H<sub>g</sub> in Raman,
-  giving 14 lines to test with a mean error of 5.7 %. <span class="see">See
-  <a href="../#fig-vib">Figure 5</a>.</span></p>
+    <p>Of 180 directions, 3 shifts and 3 rotations cost zero energy, leaving 174 vibrations in 46
+  distinct frequencies. Only the 4 T<sub>1u</sub> modes are infrared-active and 2 A<sub>g</sub>
+  plus 8 H<sub>g</sub> Raman-active, giving 14 test lines with 5.7 % mean error.
+  <span class="see">See   <a href="../#fig-vib">Figure 5</a>.</span></p>
   </div>
 
   <h3>The searches</h3>
   <div class="eq">
     $$\mathbf R_i \ \text{uniform in } |\mathbf R| \le 1.25\,N^{1/3}\ \text{\AA}, \qquad |\mathbf R_i - \mathbf R_j| \ge 1.2\ \text{\AA}$$
-    <p>Every search starts from random atoms in a sphere with no two closer than 1.2 Å, and multistart
-  relaxes many such starts (720 for C₆₀) and keeps the best. <span class="see">See
+    <p>Searches start from random atoms in a sphere, no two closer than 1.2 Å; multistart relaxes many
+  starts (720 for C₆₀) and keeps the best. <span class="see">See
   <a href="../#fig-relax">Figure 6</a>.</span></p>
   </div>
   <div class="eq">
     $$\mathbf x_{k+1} = \mathbf x_k - \alpha_k\,B_k\,\nabla E(\mathbf x_k), \qquad \text{stop when every force component } |F_{i\alpha}| &lt; 10^{-3}\ \text{eV/\AA}$$
-    <p>I relax structures with L-BFGS, a quasi-Newton method where B<sub>k</sub> guesses the inverse
-  Hessian from the last 30 steps (how the forces changed as the atoms moved) and α<sub>k</sub>
-  is a step length from a line search, stopping in the nearest local minimum.
-  <span class="see">See <a href="../#fig-relax">Figure 6</a>.</span></p>
+    <p>L-BFGS is a quasi-Newton relaxer where B<sub>k</sub> estimates the inverse Hessian from the last
+  30 steps and a line search picks step length α<sub>k</sub>, stopping at the nearest local
+  minimum. <span class="see">See <a href="../#fig-relax">Figure 6</a>.</span></p>
   </div>
   <div class="eq">
     $$m\,\ddot{\mathbf r}_i = \mathbf F_i - \frac{m}{\tau}\,\dot{\mathbf r}_i + \sqrt{\frac{2 m k_B T(t)}{\tau}}\;\boldsymbol\xi_i(t), \qquad \Delta t = 1\ \text{fs}, \quad \tau = 200\ \text{fs}$$
-    <p>This is molecular dynamics with a Langevin thermostat, where friction (time τ) drains energy and
-  random kicks ξ put it back so the atoms settle at temperature T, with the wall below included
-  in F<sub>i</sub>. I integrate it using the BAOAB scheme (half a kick from the forces, half a
-  drift, the thermostat step below, half a drift, half a kick), and one MD step is one energy
-  and force call. <span class="see">See <a href="../#fig-anneal-path">Figure 7</a>.</span></p>
+    <p>Langevin molecular dynamics: friction (time τ) drains energy and random kicks ξ restore it to
+  hold temperature T, with the confining wall inside F<sub>i</sub>. I integrate it with BAOAB
+  (half kick, half drift, thermostat, half drift, half kick); each MD step is one energy and
+  force call. <span class="see">See <a href="../#fig-anneal-path">Figure 7</a>.</span></p>
   </div>
   <div class="eq">
     $$\mathbf v_i \leftarrow e^{-\Delta t/\tau}\,\mathbf v_i + \sqrt{1 - e^{-2\Delta t/\tau}}\,\sqrt{\frac{k_B T}{m}}\;\boldsymbol\xi_i, \qquad T(t) = T_0\Big(1 - \frac{t}{t_\text{end}}\Big), \quad T_0 = 4{,}000\ \text{K}$$
-    <p>The thermostat step (with ξ<sub>i</sub> being three standard normal numbers) and the cooling:
-  the temperature falls in a straight line from 4,000 K to 0 at the end of the run. For C₆₀ I
-  ran 10,000, 30,000 or 100,000 steps, ending each with an L-BFGS relaxation.
+    <p>The thermostat step (ξ<sub>i</sub> is three standard normals) and linear cooling from 4,000 K to
+  0. For C₆₀ I ran 10,000, 30,000 or 100,000 steps, finishing each with L-BFGS.
   <span class="see">See <a href="../#fig-anneal-path">Figure 7</a> and
   <a href="../#fig-anneal">Figure 8</a>.</span></p>
   </div>
   <div class="eq">
     $$E_\text{wall} = k\sum_i \max\big(0,\ |\mathbf r_i - \mathbf r_\text{cm}| - R_\text{wall}\big)^2, \qquad k = 1\ \text{eV/\AA}^2, \quad R_\text{wall} = 1.5 \times 1.25\,N^{1/3}\ \text{\AA}$$
-    <p>A soft spherical wall around the center of mass that is zero inside and pushes hot atoms back
-  before they fly off. I set its radius to 1.5 times the start sphere and turn it off for the
-  final relaxation. <span class="see">See <a href="../#fig-anneal-path">Figure 7</a>.</span></p>
+    <p>A soft spherical wall around the center of mass (zero inside) that keeps hot atoms from flying
+  off, set to 1.5 times the start sphere and turned off for final relaxation.
+  <span class="see">See <a href="../#fig-anneal-path">Figure 7</a>.</span></p>
   </div>
   <div class="eq">
     $$P(k) = \frac{e^{-(E_k - E_\text{min})/T}}{\sum_{l=1}^{p} e^{-(E_l - E_\text{min})/T}}, \qquad T = 0.2\ \text{eV/atom}, \quad p = 4$$
-    <p>How the GA picks two different parents from its population of p = 4 relaxed clusters (Deaven and
-  Ho's settings), where E<sub>k</sub> is the binding energy per atom and a member T higher than
-  the best has 1/e of its weight. <span class="see">See <a href="../#fig-cut">Figure
-  9</a>.</span></p>
+    <p>Parent selection from p = 4 relaxed clusters (Deaven and Ho's settings): E<sub>k</sub> is
+  binding energy per atom, and a cluster T above the best gets 1/e of its weight.
+  <span class="see">See <a href="../#fig-cut">Figure   9</a>.</span></p>
   </div>
   <div class="eq">
     $$k^* = \begin{cases} \operatorname*{arg\,min}_k |E_c - E_k| & \text{if } \min_k |E_c - E_k| &lt; \delta E \\ \operatorname*{arg\,max}_k E_k & \text{otherwise} \end{cases}, \qquad \text{replace } k^* \text{ if } E_c &lt; E_{k^*}, \qquad \delta E = 0.01\ \text{eV/atom}$$
-    <p>This is the copy rule keeping any two members at least δE apart. If a child falls within δE of a
-  member, it can only replace its nearest-energy twin, and otherwise it may replace the worst
-  member, though either way it has to be lower. My first version let it replace the highest
-  member within δE, and copies of the best cluster took over all four places.
-  <span class="see">See <a href="../#fig-ga">Figure 1</a>.</span></p>
+    <p>Copy rule keeping members at least δE apart: a child within δE of a member can only replace its
+  nearest-energy twin, otherwise the worst member, always requiring lower energy. My first
+  version let it replace the highest member within δE, letting copies of the best take over all
+  four slots. <span class="see">See <a href="../#fig-ga">Figure 1</a>.</span></p>
   </div>
   <div class="eq">
     $$\text{child} = \{\mathbf r^A_i + d\,\hat{\mathbf z} : z^A_i + d &gt; 0\} \cup \{\mathbf r^B_j - d\,\hat{\mathbf z} : z^B_j - d &lt; 0\}, \qquad \lvert\text{child}\rvert = N$$
-    <p>For cut and splice, I turn each parent to its own random orientation about its center and cut
-  both with the plane z = 0, taking A above it and B below it for the child. If that is not N
-  atoms, A slides up and B down by the same d until it is, and then every child is relaxed.
-  Turning the parents independently was the fix that let cages close. <span class="see">See
-  <a href="../#fig-cut">Figure 9</a>.</span></p>
+    <p>Cut and splice: I rotate each parent randomly around its center, cut both at z = 0, and combine
+  A above with B below. If the count is not N, A slides up and B down by d until it is, then I
+  relax the child. Rotating parents independently was the fix that let cages close.
+  <span class="see">See   <a href="../#fig-cut">Figure 9</a>.</span></p>
   </div>
   <div class="eq">
     $$\text{success: } E_b - E_\text{ref} &lt; 10^{-3}\ \text{eV/atom}, \qquad \text{cost} = \text{number of energy and force calls}$$
-    <p>To keep the comparison fair, every call costs the same (5.6 ms for C₆₀), whether it is an MD
-  step or a relaxation step. The GA found C₆₀ in 3 of 5 runs at 386,000 to 1.43 million calls,
-  while 54 anneals (2.58 million calls) and 720 multistarts (637,000) never did.
-  <span class="see">See <a href="../#fig-compare">Figure 10</a>.</span></p>
+    <p>Every MD or relaxation step costs one call (5.6 ms for C₆₀). The GA found C₆₀ in 3 of 5 runs
+  (386,000 to 1.43 million calls), while 54 anneals (2.58 million) and 720 multistarts (637,000)
+  never did. <span class="see">See <a href="../#fig-compare">Figure 10</a>.</span></p>
   </div>
 
   <h3>Electronic temperature</h3>
   <div class="eq">
     $$f_n = \frac{2}{1 + e^{(\varepsilon_n - \mu)/kT}}, \qquad \sum_n f_n = 4N$$
-    <p>With Fermi–Dirac filling at kT &gt; 0, each level holds between 0 and 2 electrons (f<sub>n</sub>
-  here is a filling, not the repulsion f), and I find the chemical potential μ by bisection so
-  the electron count is right. kT = 0 gives back the plain model; I tried kT = 0.1 and 0.3 eV.
-  <span class="see">See <a href="../model/#fig-smear">model study, Figure 3</a>.</span></p>
+    <p>Fermi–Dirac filling at kT &gt; 0 puts 0 to 2 electrons per level (f<sub>n</sub> is filling, not
+  repulsion f), with μ found by bisection to match the electron count. kT = 0 recovers the plain
+  model; I tested kT = 0.1 and 0.3 eV. <span class="see">See <a href="../model/#fig-smear">model
+  study, Figure 3</a>.</span></p>
   </div>
   <div class="eq">
     $$E_\text{Mermin} = \sum_n f_n\,\varepsilon_n - kT\,S + \sum_i f(x_i), \qquad S = -2\sum_n \big[h_n\ln h_n + (1 - h_n)\ln(1 - h_n)\big], \quad h_n = \frac{f_n}{2}$$
-    <p>This is the Mermin free energy, where h<sub>n</sub> is the filling per spin and the 2 counts
-  both spins. At kT &gt; 0 the forces are its exact slope whether there is a gap or not
-  (matching finite differences to 3 × 10⁻⁸ eV/Å). I finished each run at kT &gt; 0 back at kT =
-  0 so every final energy is the plain model's. <span class="see">See
-  <a href="../model/#fig-smear">model study, Figure 3</a>.</span></p>
+    <p>Mermin free energy (h<sub>n</sub> is per-spin filling; 2 counts both spins). At kT &gt; 0,
+  forces are its exact slope regardless of gap (matching finite differences to 3 × 10⁻⁸ eV/Å). I
+  finished each kT &gt; 0 run back at kT = 0 for plain-model final energies.
+  <span class="see">See   <a href="../model/#fig-smear">model study, Figure 3</a>.</span></p>
   </div>
 
   <h3>Statistics on the page</h3>
   <div class="eq">
     $$p = 2\sum_{j=k}^{n}\binom{n}{j}\,2^{-n}, \qquad k = \max(n_\text{lower}, n_\text{higher}), \quad n = n_\text{lower} + n_\text{higher}$$
-    <p>This is the sign test for runs paired by their start. If smearing did nothing, each run would
-  finish lower or higher with chance 1/2 like a coin, and p is the chance of a split at least
-  this uneven, leaving out changes under 10⁻⁴ eV/atom as ties. At kT = 0.1 eV that gave 185
-  lower and 170 higher (p = 0.46), and at kT = 0.3 eV, 227 lower and 133 higher (p = 8 × 10⁻⁷).
-  <span class="see">See <a href="../model/#fig-smear">model study, Figure 3</a>.</span></p>
+    <p>Sign test on paired starts. If smearing does nothing, finishing lower or higher has chance 1/2;
+  p is the chance of a split at least this uneven (changes under 10⁻⁴ eV/atom are ties). At kT =
+  0.1 eV: 185 lower, 170 higher (p = 0.46); at kT = 0.3 eV: 227 lower, 133 higher (p = 8 ×
+  10⁻⁷). <span class="see">See <a href="../model/#fig-smear">model study, Figure 3</a>.</span></p>
   </div>
   <div class="eq">
     $$\sum_{j=k}^{n}\binom{n}{j}\,p_\text{lo}^{\,j}(1 - p_\text{lo})^{n-j} = 0.025, \qquad \sum_{j=0}^{k}\binom{n}{j}\,p_\text{hi}^{\,j}(1 - p_\text{hi})^{n-j} = 0.025$$
-    <p>The exact (Clopper–Pearson) 95 % interval for a success rate from k successes in n runs. Getting
-  3 of 5 GA runs gives about 15 % to 95 %, which shows that the GA works but not how often. With
-  no successes, the one-sided 95 % bound (1 − p<sub>hi</sub>)ⁿ = 0.05 gives below about 15 % per
-  anneal (0 of 18) and 0.4 % per multistart (0 of 720). <span class="see">See
-  <a href="../#fig-compare">Figure 10</a>.</span></p>
+    <p>Exact (Clopper–Pearson) 95 % interval for k successes in n runs. Getting 3 of 5 GA runs gives
+  about 15 % to 95 %, showing the GA works but not how often. With no successes, the one-sided
+  95 % bound (1 − p<sub>hi</sub>)ⁿ = 0.05 gives below about 15 % per anneal (0 of 18) and 0.4 %
+  per multistart (0 of 720). <span class="see">See   <a href="../#fig-compare">Figure
+  10</a>.</span></p>
   </div>
 
   <h2 id="glossary">Glossary</h2>

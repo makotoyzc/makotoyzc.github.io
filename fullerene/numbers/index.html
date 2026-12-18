@@ -28,8 +28,8 @@
     <a href="../numbers/" aria-current="page">Numbers and questions</a>
   </nav>
   <h1>Numbers and questions</h1>
-  <p class="lead">Here is the setup in one table, every headline result next to what it is compared against, and
-  short answers to the questions <a href="../">the C₆₀ page</a> brings up.</p>
+  <p class="lead">The setup in one table, every headline result beside its baseline, and short answers to
+  questions from <a href="../">the C₆₀ page</a>.</p>
 
   <h2 id="setup">The setup</h2>
   <div class="table-wrap"><table class="pairs">
@@ -71,59 +71,52 @@
   <h2 id="questions">Questions</h2>
   <dl class="qa">
     <dt>Why not just relax random starts?</dt>
-    <dd>Relaxation follows the forces downhill into the nearest valley, and C₆₀'s valley is narrow.
-  Shaking it by 0.3 Å, a fifth of a bond length, already drops C₆₀ into a defective cage 0.152
-  eV per atom higher. Out of 720 random starts, none came within 0.01 eV per atom and the best
-  stopped 0.760 above (<a href="../#fig-relax">Figure 6</a>).</dd>
+    <dd>Relaxation rolls into the nearest valley, and C₆₀'s is narrow: a 0.3 Å shake (a fifth of a bond
+  length) drops it into a defective cage 0.152 eV per atom higher. Of 720 random starts, none
+  came within 0.01 eV per atom and the best stopped 0.760 above (<a href="../#fig-relax">Figure
+  6</a>).</dd>
     <dt>Why count energy and force calls, not matings or seconds?</dt>
-    <dd>There are two reasons. One is that a mating has no fixed cost, since relaxing a child averaged
-  84 calls in seed 1 and 478 in seed 2. The other is that seconds depend on the computer and how
-  many calls run at once, while calls are the shared expensive step
-  (<a href="../#fig-compare">Figure 10</a>).</dd>
+    <dd>One reason is that matings have no fixed cost: relaxing a child averaged 84 calls in seed 1 and
+  478 in seed 2. The other is that seconds depend on the machine and parallelism, whereas calls
+  are the shared expensive step (<a href="../#fig-compare">Figure 10</a>).</dd>
     <dt>Why did two GA runs fail?</dt>
-    <dd>They got caught in the two traps that seed 1 passed through. Seed 3 closed a cage with 12
-  pentagons and 20 hexagons, except 3 pairs of pentagons still share an edge, and fixing one
-  needs a child that changes a few bonds in exactly the right spot. Seed 2 never closed a cage.
-  I stopped every run at 6,000 matings and did not try longer runs or mutation on these two
-  (<a href="../#fig-ends">Figure 11</a>).</dd>
+    <dd>They hit the two traps seed 1 escaped. Seed 3 closed a cage with 12 pentagons and 20 hexagons
+  but left 3 touching pentagon pairs, which need a child changing bonds in just the right spot.
+  Seed 2 never closed a cage. I stopped every run at 6,000 matings and did not try longer runs
+  or mutation on these two (<a href="../#fig-ends">Figure 11</a>).</dd>
     <dt>Why does slow annealing end in the C₂₀ ring?</dt>
-    <dd>I did not test this, but a likely reason is that annealing ends in whatever is most stable at
-  the temperature where the cluster freezes, not at 0 K. A floppy ring can wiggle in more ways
-  than a bowl (more vibrational entropy), which while hot can outweigh its 0.163 eV per atom
-  cost. Once it cools, turning a ring into a bowl means forming many bonds at once, and that
-  does not happen in picoseconds (<a href="../#fig-anneal">Figure 8</a>).</dd>
+    <dd>I did not test this, but annealing likely locks in whatever is most stable where the cluster
+  freezes, not at 0 K. A floppy ring has more vibrational entropy than a bowl, which while hot
+  can outweigh its 0.163 eV per atom cost. Once cool, folding it into a bowl requires forming
+  many bonds at once, which does not happen in picoseconds (<a href="../#fig-anneal">Figure
+  8</a>).</dd>
     <dt>Is the GA's success an artifact of the 1992 model?</dt>
-    <dd>No, because C₆₀ Ih is the lowest structure in all three models and the cages stay in the same
-  order. My model is too soft on cage defects and on dangling edges, which makes wrong
-  structures look better, so a better model would make C₆₀ stand out even more
-  (<a href="../model/#fig-iso">model study, Figure 1</a>).</dd>
+    <dd>No: C₆₀ Ih stays lowest in all three models with cages in the same order. My model is too soft
+  on defects and dangling edges, making wrong structures look better, so a better model makes
+  C₆₀ stand out even more (<a href="../model/#fig-iso">model study, Figure 1</a>).</dd>
     <dt>Why not run the whole search in DFT?</dt>
-    <dd>DFT is a more accurate quantum method, but it is far slower. One PBE/def2-SVP energy of C₆₀
-  without forces took 77 s on 18 threads, so seed 1's 386,000 calls would take about a year of
-  energies alone. In my model they take 36 min at 5.6 ms each, and about 5 h in GFN2-xTB.</dd>
+    <dd>DFT is far slower. One PBE/def2-SVP energy of C₆₀ without forces took 77 s on 18 threads, so
+  seed 1's 386,000 calls would take about a year for energies alone, versus 36 min in my model
+  (5.6 ms each) and about 5 h in GFN2-xTB.</dd>
     <dt>Why does C₂₀ have no settled answer?</dt>
-    <dd>Its three shapes sit close in energy, so the order depends on the approximation. In DFT, the
-  functional is the approximate rule for how electrons interact and the basis is the set of
-  functions used to build the orbitals. Each of the three shapes wins with some functional, and
-  the smaller basis flips PBE from the bowl to the cage. Published work splits the same way, so
-  I read the C₂₀ results as what this model says (<a href="../model/#fig-c20">model study,
-  Figure 2</a>).</dd>
+    <dd>Its three shapes sit close in energy, so the ordering depends on the approximation. In DFT, the
+  functional approximates electron interaction and the basis builds the orbitals; each shape
+  wins under some functional, and the smaller basis flips PBE from bowl to cage. The literature
+  splits the same way, so I treat the C₂₀ results as claims about this model
+  (<a href="../model/#fig-c20">model study, Figure 2</a>).</dd>
     <dt>Would Fermi smearing help?</dt>
-    <dd>Smearing gives the electrons a small temperature kT so levels near the gap are partly filled,
-  removing the energy kink where the gap closes. That kink never caused a failure even with half
-  the starts gapless, and kT = 0.3 eV gains only 0.026 eV per atom for 29 % more calls, so the
-  search needs crossover rather than smearing (<a href="../model/#fig-smear">model study, Figure
-  3</a>).</dd>
+    <dd>Smearing adds an electronic temperature kT to smooth the closing-gap kink. That kink never
+  caused a failure even with half the starts gapless, and kT = 0.3 eV gains only 0.026 eV per
+  atom for 29 % more calls, so the search needs crossover, not smearing
+  (<a href="../model/#fig-smear">model study, Figure 3</a>).</dd>
     <dt>Why not the GPU?</dt>
-    <dd>Each call is just one small 240 × 240 diagonalization. Besides, NumPy has no GPU path and
-  Apple's GPU has no 64-bit eigensolver, so I got all the speed by running 18 independent calls
-  at once, one per core.</dd>
+    <dd>Each call is a small 240 × 240 diagonalization, NumPy has no GPU path, and Apple's GPU has no
+  64-bit eigensolver, so I got speed by running 18 independent calls at once, one per core.</dd>
     <dt>What would I do next?</dt>
-    <dd>The cheapest option is to re-rank each search's final candidates in GFN2-xTB, which took 17 s in
-  parallel for all nine structures here. If the search itself needs a better model, GFN2-xTB
-  costs 8 times more per call, so one GA run would take hours instead of minutes. What I still
-  have not done is Deaven and Ho's C₂₀ test with mutation, the 300,000-step anneal, and DFT on
-  the three open C₆₀ structures.</dd>
+    <dd>Cheapest is re-ranking each search's final candidates in GFN2-xTB (17 s in parallel for all nine
+  structures here). Running the search itself in GFN2-xTB costs 8 times more per call, taking
+  hours instead of minutes per GA run. What I still have not done is Deaven and Ho's C₂₀ test
+  with mutation, the 300,000-step anneal, and DFT on the three open C₆₀ structures.</dd>
   </dl>
   <a class="lead-on" href="../">
     <span class="lo-k">The end of the reading path</span>

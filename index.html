@@ -21,10 +21,10 @@
 
 <main class="page">
   <h1>Three computations with an answer key</h1>
-  <p class="lead">This is my portfolio for PHYS 7321 Computational Physics at Northeastern University, Fall 2026.
-  It covers a transformer, a genetic algorithm and a reinforcement-learning agent, each pointed
-  at a physics problem whose right answer I can also get another way, so every claim on these
-  pages comes with a check. Each project page also says how I worked with the coding agent.</p>
+  <p class="lead">My portfolio for PHYS 7321 Computational Physics at Northeastern University, Fall 2026, covers a
+  transformer, a genetic algorithm and a reinforcement-learning agent. Each is pointed at a
+  physics problem I can also solve another way, so every claim comes with a check, and each
+  project page says how I worked with the coding agent.</p>
 
   <figure class="wide stream" id="hero">
     <canvas id="stream" aria-label="Rows of atoms: each row is one generated photo of a 15-atom Rydberg chain; violet atoms are excited."></canvas>
@@ -57,10 +57,9 @@
       <div>
         <h2><a href="fullerene/">Evolving 60 random carbon atoms into C₆₀</a></h2>
         <p>On a tight-binding model of carbon, a genetic algorithm with cut-and-splice crossover folds a
-        random cloud of atoms into the buckyball, whereas relaxing random starts and slow
-        annealing never get there on the same budget. It reproduces Deaven and Ho (1995) and
-        then checks the 1992 energy model: C₆₀ is also the lowest structure in GFN2-xTB and in
-        DFT.</p>
+        random atom cloud into the buckyball, while relaxing random starts and slow annealing
+        never reach it on the same budget. It reproduces Deaven and Ho (1995) and checks the
+        1992 energy model: C₆₀ is also the lowest structure in GFN2-xTB and DFT.</p>
         <p class="method">Optimization, week 8. Tight binding, genetic algorithm and simulated annealing. The energy model
         runs live in the page, and the <a href="fullerene/model/">model study</a> has its own
         page.</p>
@@ -70,12 +69,12 @@
       <a href="qec/" tabindex="-1" aria-hidden="true"><img src="assets/img/thumb_qec.png" alt="" loading="lazy"></a>
       <div>
         <h2><a href="qec/">Can reinforcement learning discover quantum codes?</a></h2>
-        <p>An agent builds encoding circuits one gate at a time and finds the 5-qubit perfect code with the
-        shortest circuit. Once I listed every small code by brute force as the answer key, the
-        honest result turned out to be that plain simulated annealing finds it in half as many
-        tries as the agent's first hit, and 112 times fewer than the agent needs to learn it. In
-        addition, the trained agent memorizes one route, and one network trained for every noise
-        level learns a single robust code instead of switching.</p>
+        <p>An agent builds encoding circuits gate by gate and finds the 5-qubit perfect code with the
+        shortest circuit. I listed every small code by brute force as the answer key; plain
+        simulated annealing finds it in half as many tries as the agent's first hit, and 112
+        times fewer than the agent needs to learn it. The trained agent memorizes one route, and
+        one network trained for every noise level learns a single robust code instead of
+        switching.</p>
         <p class="method">Reinforcement learning, week 12. Stabilizer codes, Knill–Laflamme conditions and policy
         gradient. New to qubits? Start with the <a href="qec/primer/">primer</a>.</p>
       </div>

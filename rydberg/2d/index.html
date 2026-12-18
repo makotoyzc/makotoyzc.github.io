@@ -28,61 +28,55 @@
     <a href="../numbers/">Numbers and questions</a>
   </nav>
   <h1>A first step to two dimensions</h1>
-  <p class="lead">After my talk I told Jim I would try the same idea in two dimensions. This page is a
-  first, small version of that: 25 atoms on a 5 × 5 square array instead of a chain, the same
-  transformer trained the same way on photos only, and every score checked against the exact
-  ground state over all 55,447 allowed photos.</p>
+  <p class="lead">After my talk I told Jim I would try the same idea in two dimensions. I started with a small
+  version: 25 atoms on a 5 × 5 square array instead of a chain, the same transformer trained on
+  photos only, and every score checked against the exact ground state.</p>
 
   <h2 id="setup">What changes in 2D</h2>
-  <p>In 2D each atom has up to four nearest neighbors (left, right, up and down), and the
-  blockade forbids any two of them from being excited together, while two atoms on a diagonal
-  may both be excited. When the detuning Δ is large, the atoms settle into a checkerboard instead
-  of the chain's 1010…101, and on a 5 × 5 array the checkerboard that includes the four corners
-  has 13 excited atoms. The exact solver is the same as for the chain, only with a different list
-  of allowed photos. A 5 × 5 array has 55,447 of them, which is fewer than the 196,418 of the
-  25-atom chain on the main page, so every score below is still exact.</p>
-  <p>The transformer reads a photo row by row, so it sees a string of 25 atoms just like the
-  25-atom chain, and nothing in the model tells it that atom 6 sits below atom 1. It has 106,241
-  parameters and was trained for 40 epochs on 10,000 photos at each of 41 values of Δ, which took
-  about 16 minutes on the laptop's GPU. As on the main page, I held out a window with no photos at
-  all, and I put it where the checkerboard order sets in on this array: the gap to the first
-  excited state is smallest at Δ = 0 (0.288 Ω), and ⟨M²⟩ rises fastest near Δ = 0.1. So the window
-  covers Δ = 0.0 to 0.6, the same width as the chain's window. I also held out Δ = −0.5, 2 and 3,
-  and Δ above 4, past the training range.</p>
+  <p>In 2D each atom has up to four nearest neighbors, and the blockade forbids adjacent atoms from
+  being excited together, while two atoms on a diagonal may both be excited. At large detuning
+  Δ, the atoms settle into a checkerboard instead of the chain's 1010…101, and on a 5 × 5 array
+  the checkerboard with the four corners has 13 excited atoms. The exact solver is the same,
+  only with a different list of allowed photos: 55,447 here, fewer than the 196,418 of the
+  25-atom chain, so every score below is still exact.</p>
+  <p>The transformer reads a photo row by row, so it sees a string of 25 atoms just like the chain,
+  and nothing tells it that atom 6 sits below atom 1. It has 106,241 parameters; training for 40
+  epochs on 10,000 photos at each of 41 values of Δ took about 16 minutes on the laptop's GPU. I
+  held out a window with no photos where checkerboard order sets in: the gap to the first
+  excited state is smallest at Δ = 0 (0.288 Ω), and ⟨M²⟩ rises fastest near Δ = 0.1. So the
+  window covers Δ = 0.0 to 0.6, the same width as the chain's. I also held out Δ = −0.5, 2 and
+  3, and Δ above 4, past the training range.</p>
 
   <figure class="wide" id="fig-g2photos">
     <div class="g2-grid" id="g2-photos"></div>
-    <figcaption><b>Figure 1.</b> Photos of the 5 × 5 array at three detunings: six from the exact ground state (validation
-    photos) and six drawn by the transformer, atom by atom. Violet atoms are excited. At Δ = 0.3 the
-    transformer saw no photos at all, and Δ = 3 was held out too; there the photos are close to the
-    13-atom checkerboard.</figcaption>
+    <figcaption><b>Figure 1.</b> Photos of the 5 × 5 array at three detunings: six from the exact ground state
+    (validation) and six drawn by the transformer, atom by atom. Violet atoms are excited. Both
+    Δ = 0.3 and Δ = 3 were held out; at Δ = 3 the photos are close to the 13-atom checkerboard.</figcaption>
   </figure>
 
   <h2 id="results">Results</h2>
   <figure class="wide" id="fig-g2kl">
     <div class="plot" id="plot-g2kl"></div>
     <div class="key"><span class="k-model">transformer</span><span class="k-hist k-sq2">smoothed photo histogram (trained Δ only)</span><span class="k-violet">no training photos</span></div>
-    <figcaption><b>Figure 2.</b> KL between the transformer and the exact photo distribution at every Δ (log scale), one
-    seed. The squares are the smoothed photo histogram, which only exists where there are training
-    photos. The shaded band had no training photos. Hover for the numbers.</figcaption>
+    <figcaption><b>Figure 2.</b> KL between the transformer and the exact photo distribution at every Δ (log
+    scale), one seed. Squares are the smoothed photo histogram (only where training photos
+    exist), and the shaded band had none. Hover for the numbers.</figcaption>
   </figure>
   <ul>
-    <li><b>Where it had photos, it is about 400 times closer than counting them.</b> At the
-    trained Δ the transformer's KL is 0.0006 on average (fidelity 0.9997), while the smoothed
-    photo histogram is at 0.187 (fidelity 0.917). At the median, the histogram's KL is 411 times
-    larger. The reason is the same as for the 25-atom chain: up to half of the probability (0.506
-    at Δ = −0.1) sits on photos that never appear among the 10,000 training photos, and a
-    histogram cannot guess those.</li>
-    <li><b>Across the onset of order, with no photos, the fidelity stays above 0.96.</b> In the
-    window the KL is 0.026 on average and 0.060 at worst (Δ = 0.2), and the fidelity is 0.986 on
-    average and 0.965 at worst. That is a little better than the 25-atom chain on the main page
-    (worst KL 0.10, fidelity 0.95), likely because the corners of a 5 × 5 array pick one
-    checkerboard, so the order grows smoothly instead of through a sharp transition; the gap never
-    closes (it is 0.288 Ω at its smallest).</li>
-    <li><b>Past the training range it still works here.</b> At Δ = 4.2 to 5 the KL stays at 0.0015
-    or below, which is not true for the chain, where extrapolation failed. My guess, which I have
-    not tested, is that deep in the checkerboard the 5 × 5 state is close to one pattern, so there
-    is little left to get wrong.</li>
+    <li><b>Where it had photos, it is about 400 times closer than counting them.</b> At trained Δ the
+    transformer's KL averages 0.0006 (fidelity 0.9997), while the smoothed photo histogram is at
+    0.187 (fidelity 0.917); at the median, the histogram's KL is 411 times larger. As with the
+    chain, up to half the probability (0.506 at Δ = −0.1) sits on photos missing from the 10,000
+    training photos, and a histogram cannot guess those.</li>
+    <li><b>Across the onset of order, with no photos, the fidelity stays above 0.96.</b> In the window,
+    KL averages 0.026 (worst 0.060 at Δ = 0.2) and fidelity averages 0.986 (worst 0.965). That
+    is a little better than the chain (worst KL 0.10, fidelity 0.95), likely because the corners
+    of a 5 × 5 array pick one checkerboard, so order grows smoothly without a sharp transition
+    and the gap never closes.</li>
+    <li><b>Past the training range it still works here.</b> At Δ = 4.2 to 5 the KL stays at 0.0015 or
+    below, unlike the chain, where extrapolation failed. My guess, which I have not tested, is
+    that deep in the checkerboard the 5 × 5 state is close to one pattern, so there is little
+    left to get wrong.</li>
   </ul>
   <figure class="wide" id="fig-g2m">
     <div class="plot" id="plot-g2m"></div>
@@ -91,9 +85,9 @@
     transformer's photo probabilities (dots). The model follows it through the window it never
     saw. Hover for the numbers.</figcaption>
   </figure>
-  <p>The energy computed from the model state, ψ = √q, is within 0.45 % of the exact
-  ground-state energy at every trained Δ and in the window. Only 1.1 × 10⁻⁴ of the model's
-  probability lands on photos that break the blockade, even though nothing told it the rule.</p>
+  <p>The energy from the model state, ψ = √q, is within 0.45 % of the exact ground-state energy at
+  every trained Δ and in the window. Only 1.1 × 10⁻⁴ of the model's probability lands on photos
+  that break the blockade, even though nothing told it the rule.</p>
 
   <h2 id="checks">How it was checked</h2>
   <div class="table-wrap"><table>

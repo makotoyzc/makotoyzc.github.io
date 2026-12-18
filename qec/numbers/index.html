@@ -27,8 +27,8 @@
     <a href="../numbers/" aria-current="page">Numbers and questions</a>
   </nav>
   <h1>Numbers and questions</h1>
-  <p class="lead">Here is the setup in one table, every headline result next to what it is compared against, and
-  short answers to the questions <a href="../">the quantum-codes page</a> raises.</p>
+  <p class="lead">The setup in one table, each headline result beside its baseline, and short answers to questions
+  from <a href="../">the quantum-codes page</a>.</p>
 
   <h2 id="setup">The setup</h2>
   <div class="table-wrap"><table class="pairs">
@@ -66,39 +66,39 @@
   <h2 id="questions">Questions</h2>
   <dl class="qa">
     <dt>Why use reinforcement learning if brute force works?</dt>
-    <dd>Brute force only works up to 5 qubits, since at 7 there are already 27 billion codes. The small
-  sizes are where I can check the agent exactly, which is the point of this project, while large
-  sizes where nobody can list the codes are where methods like this are meant to be used.</dd>
+    <dd>Brute force works only up to 5 qubits, since 7 qubits already have 27 billion codes. Small sizes
+  let me check the agent exactly, which is this project's point, while large sizes where nobody
+  can list the codes are where methods like this belong.</dd>
     <dt>Is K = 0 the same as a good code?</dt>
     <dd>It means distance at least 3, so every single error is correctable. It says nothing about using
   qubits well (which is why padding appears at 6 and 7 qubits), about decoding, or about errors
   during the circuit itself.</dd>
     <dt>Why does the agent need the +1 bonus?</dt>
-    <dd>Because the last bad pairs are unlikely ones worth about 0.005 of the total reward each, the
-  agent found it safer to stop at 98 % than to explore for them. A bonus for K = 0 makes
-  finishing worth it (<a href="../#fig-learn">Figure 7</a>).</dd>
+    <dd>Because the last bad pairs earn only about 0.005 of the total reward each, stopping at 98 % was
+  safer than exploring for them. A bonus for K = 0 makes finishing worth it
+  (<a href="../#fig-learn">Figure 7</a>).</dd>
     <dt>Did the agent learn how to build codes, or one circuit?</dt>
-    <dd>It learned one circuit. After I force a first move that changes the code, seed 0 finishes in
-  only 3 of 8 cases, and sampling its moves does not help because it is nearly certain of each
-  one (<a href="../#fig-policy">Figure 6</a>).</dd>
+    <dd>It learned one circuit. After I force a first move that changes the code, seed 0 finishes only 3
+  of 8 times, and sampling does not help because it is nearly certain of each move
+  (<a href="../#fig-policy">Figure 6</a>).</dd>
     <dt>How can the comparison with annealing be fair?</dt>
-    <dd>I charged every method per gate applied and scored, including the agent's training games.
-  Annealing has no network and starts from scratch each time, yet it still wins for a single
-  noise model (<a href="../#fig-vs">Figure 8</a>).</dd>
+    <dd>I charged every method per gate applied and scored, including training games. Annealing has no
+  network and starts from scratch each time, yet still wins for one noise model
+  (<a href="../#fig-vs">Figure 8</a>).</dd>
     <dt>Why does the noise-aware network not switch codes?</dt>
-    <dd>Its usual code class is best almost everywhere, while the class that wins under strongly X-heavy
-  noise is 10 times rarer (48 codes against 480). Giving it far more X-heavy training did not
-  change that (<a href="../#fig-noise">Figure 9</a>).</dd>
+    <dd>Its usual class wins almost everywhere, while the strongly X-heavy winner is 10 times rarer (48
+  codes against 480). Far more X-heavy training did not change that
+  (<a href="../#fig-noise">Figure 9</a>).</dd>
     <dt>Would a better RL method change the answer?</dt>
     <dd>Possibly, since I used plain actor-critic with a small network and few seeds. Because of the
   answer key, that is testable: any method can be scored against the same list.</dd>
     <dt>Why was the Steane code never found?</dt>
-    <dd>Because K only asks for distance 3, the 5-qubit code with spare qubits gets that with fewer
-  gates. Finding it would take a stricter goal, such as CSS structure or using every qubit.</dd>
+    <dd>Because K only asks for distance 3, the 5-qubit code plus spare qubits gets there in fewer
+  gates. Finding it needs a stricter goal, like CSS structure or using every qubit.</dd>
     <dt>Why p = 0.05, when real qubits are near 0.001?</dt>
-    <dd>Using a high rate keeps the reward signal large. Since the last bad pairs are worth about p², at
-  0.001 the reward for finishing a code would be even smaller and make the trap of
-  <a href="../#fig-learn">Figure 7</a> worse. Figure 1 shows the found code at any p.</dd>
+    <dd>A high rate keeps the reward signal large. Since the last bad pairs are worth about p², at 0.001
+  the finishing reward is even smaller and makes the <a href="../#fig-learn">Figure 7</a> trap
+  worse. Figure 1 shows the code at any p.</dd>
     <dt>What does Figure 1 assume?</dt>
     <dd>I assumed perfect checks and perfect gates, with errors only on the stored qubits (the
   code-capacity model). Real hardware also has noisy checks and gates, so its break-even is much
@@ -108,8 +108,8 @@
   (<a href="../#fig-scale">Figure 2</a>), though the ideas stay the same: checks, syndromes, a
   decoder and a distance.</dd>
     <dt>Why not the GPU?</dt>
-    <dd>Because the network is tiny, most of the time goes into the NumPy bit rules on the CPU. The GPU
-  turned out slower per batch, so I ran everything on the CPU cores instead.</dd>
+    <dd>With a tiny network, most time goes into the NumPy bit rules on the CPU. The GPU was slower per
+  batch, so I ran everything on CPU cores.</dd>
   </dl>
 </main>
 
