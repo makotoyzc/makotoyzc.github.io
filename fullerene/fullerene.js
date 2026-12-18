@@ -1,21 +1,12 @@
-// The C60 page: three 3D views, the cut-and-splice demo and four charts.
-// Every number comes from data/*.json, written by Fullerene_GA/export_web.py.
+// The C₆₀ page, search part: the GA run (Figure 1), relaxation (Figure 6), annealing (Figures 7
+// and 8), cut and splice (Figure 9), the three searches at equal cost (Figure 10), and what each
+// search ends with (Figure 11). Every number comes from data/*.json, written by
+// Fullerene_GA/export_web.py. Each chart labels its own finding on the chart.
 import { mountViewer } from "./js/c60_viewer.js";
-import { Plot, COL, pow10 } from "../assets/plot.js";
+import { Plot, C, get, $, reduced, chart, logAxis, linAxis, frame, fx, n0, plural, median } from "./js/common.js";
 
-const get = (f) => fetch(`data/${f}`).then((r) => r.json());
-const $ = (id) => document.getElementById(id);
-const [ga, S, gallery, path] = await Promise.all(
-  ["ga_history.json", "searches.json", "gallery.json", "anneal_path.json"].map(get));
+const [ga, S, gallery, path] = await Promise.all(["ga_history.json", "searches.json", "gallery.json", "anneal_path.json"].map(get));
 const E60 = S.c60_energy_eV_per_atom;
-const C = { ms: COL.model, an: COL.hist, ga: COL.prod, target: COL.red, ink: COL.exact, off: "#C9CED8", ring: "#9AA3B5" };
-const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-// ---------- small helpers ----------
-const minus = (s) => s.replace("-", "−");
-const n0 = (v) => Math.round(v).toLocaleString("en-US");
-const eV = (v, d = 3) => minus(v.toFixed(d));
-const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const rings = (r) => `${plural(r["5"], "pentagon")}, ${plural(r["6"], "hexagon")}, ${plural(r["7"], "heptagon")}`;
 const above = (dE) => (dE < 5e-4 ? "equal to C₆₀" : `${dE.toFixed(3)} above C₆₀`);
 const CLASS = { ring: "ring", flat: "flat piece", chain: "chain", bowl: "curved piece", fragments: "fragments", cage: "cage" };
@@ -24,11 +15,11 @@ const CLASS = { ring: "ring", flat: "flat piece", chain: "chain", bowl: "curved 
 function stepper(slider, button, count, show, ms) {
   slider.max = count - 1;
   let timer = null;
-  const stop = () => { clearInterval(timer); timer = null; button.textContent = "Play"; };
+  const stop = () => { clearInterval(timer); timer = null; button.textContent = "Play"; button.setAttribute("aria-pressed", "false"); };
   button.addEventListener("click", () => {
     if (timer) return stop();
     if (+slider.value >= count - 1) slider.value = 0;
-    button.textContent = "Pause";
+    button.textContent = "Pause"; button.setAttribute("aria-pressed", "true");
     show(+slider.value);
     timer = setInterval(() => {
       if (+slider.value >= count - 1) return stop();
@@ -39,26 +30,14 @@ function stepper(slider, button, count, show, ms) {
   slider.addEventListener("input", () => { stop(); show(+slider.value); });
 }
 
-// charts: drawn at the element's width, redrawn when it changes
-const STYLE = { fontFamily: "Source Sans 3, sans-serif", fontSize: "13px", color: COL.exact, background: "transparent" };
-function chart(el, make) {
-  const draw = () => el.replaceChildren(make(Math.max(260, el.clientWidth)));
-  draw();
-  let w = el.clientWidth;
-  new ResizeObserver(() => { if (Math.abs(el.clientWidth - w) > 4) { w = el.clientWidth; draw(); } }).observe(el);
-}
-const logX = (label, domain) => ({ type: "log", label, domain, labelAnchor: "center", labelArrow: "none", tickFormat: pow10, ticks: decades(domain) });
-const decades = ([a, b]) => { const t = []; for (let k = Math.ceil(Math.log10(a)); k <= Math.floor(Math.log10(b)); k++) t.push(10 ** k); return t; };
-
-// ---------- Figure 1: the GA run folding into C60 ----------
+// ---------- Figure 1: the GA run folding into C₆₀ ----------
 {
   const F = ga.frames, viewer = mountViewer($("c60"), F);
   const show = (k) => {
     const f = F[k], dE = f.energy_eV_per_atom - E60;
     viewer.setFrame(k);
     $("ga-mating").textContent = n0(f.mating);
-    $("ga-read").innerHTML = `Binding energy <b>${eV(f.energy_eV_per_atom)}</b> eV per atom, ${above(dE)}. `
-      + `Rings: ${rings(f.ring_counts)}.`;
+    $("ga-read").innerHTML = `Binding energy <b>${fx(f.energy_eV_per_atom)}</b> eV per atom, ${above(dE)}. Rings: ${rings(f.ring_counts)}.`;
   };
   stepper($("ga-frame"), $("ga-play"), F.length, show, 700);
   $("ga-frame").value = F.length - 1;      // open on the finished cage; Play starts from the first mating
@@ -71,23 +50,28 @@ const decades = ([a, b]) => { const t = []; for (let k = Math.ceil(Math.log10(a)
   sync();
 }
 
-// ---------- Figure 2: where random relaxations end ----------
-chart($("plot-relax"), (width) => {
-  const gaps = S.multistart.c60.energy.map((e) => e - E60);
+// ---------- Figure 6: where random relaxations end ----------
+chart($("plot-relax"), (width, z) => {
+  const gaps = S.multistart.c60.energy.map((e) => e - E60), best = Math.min(...gaps);
   return Plot.plot({
-    width, height: 230, style: STYLE, marginLeft: 48, marginBottom: 42,
-    x: { label: "Energy above C₆₀ (eV per atom)", domain: [-0.03, 1.45], labelAnchor: "center", labelArrow: "none" },
-    y: { label: "Random starts", grid: true, labelAnchor: "center", labelArrow: "none" },
+    width, ...frame(z, 240, { left: 48 }),
+    x: linAxis("Energy above C₆₀ (eV per atom)", { domain: [-0.03, 1.45] }),
+    y: linAxis("Random starts", { grid: true }),
     marks: [
-      Plot.rectY(gaps, Plot.binX({ y: "count" }, { x: (d) => d, thresholds: 40, fill: C.ms, inset: 0.5, tip: true })),
+      Plot.rectY(gaps, Plot.binX({ y: "count" }, { x: (d) => d, thresholds: 40, fill: C.ms, inset: 0.5 })),
       Plot.ruleX([0], { stroke: C.target, strokeDasharray: "4,3", strokeWidth: 1.5 }),
-      Plot.text(["C₆₀"], { x: 0, frameAnchor: "top", dx: 6, dy: 4, textAnchor: "start", fill: C.target }),
+      Plot.text(["C₆₀"], { x: 0, frameAnchor: "top", dx: 6 * z.k, dy: 4 * z.k, textAnchor: "start", fill: C.target, fontWeight: 600 }),
+      Plot.ruleX([best], { stroke: C.ink, strokeWidth: 1 }),
+      Plot.text([`best of ${n0(gaps.length)}: ${best.toFixed(2)} above`], { x: best, frameAnchor: "top", dx: -6 * z.k, dy: 4 * z.k, textAnchor: "end", fill: C.ink, fontWeight: 600 }),
+      Plot.text(["no start comes close"], { x: 0.38, frameAnchor: "middle", fill: "#4F596C" }),
       Plot.ruleY([0]),
+      Plot.tip(gaps, Plot.pointerX(Plot.binX({ y: "count" }, { x: (d) => d, thresholds: 40, ...z.tip,
+        title: (b) => `${b.length} starts end ${b.length ? `${Math.min(...b).toFixed(2)}–${Math.max(...b).toFixed(2)}` : ""} above C₆₀` }))),
     ],
   });
 });
 
-// ---------- Figure 3: one anneal, frame by frame ----------
+// ---------- Figure 7: one anneal, frame by frame ----------
 {
   const F = path.frames, viewer = mountViewer($("an-view"), F, { autoRotate: false });
   const show = (k) => {
@@ -95,45 +79,48 @@ chart($("plot-relax"), (width) => {
     viewer.setFrame(k);
     $("an-step").textContent = n0(f.md_step);
     $("an-read").innerHTML = f.relaxed
-      ? `Relaxed after ${n0(path.md_steps)} MD steps: <b>${eV(f.energy_eV_per_atom)}</b> eV per atom, ${above(dE)}. Rings: ${rings(f.ring_counts)}.`
-      : `Thermostat <b>${n0(f.temperature_kelvin)} K</b>. Energy ${eV(f.energy_eV_per_atom)} eV per atom, ${above(dE)}. Rings: ${rings(f.ring_counts)}.`;
+      ? `Relaxed after ${n0(path.md_steps)} MD steps: <b>${fx(f.energy_eV_per_atom)}</b> eV per atom, ${above(dE)}. Rings: ${rings(f.ring_counts)}.`
+      : `Thermostat <b>${n0(f.temperature_kelvin)} K</b>. Energy ${fx(f.energy_eV_per_atom)} eV per atom, ${above(dE)}. Rings: ${rings(f.ring_counts)}.`;
   };
   stepper($("an-frame"), $("an-play"), F.length, show, 120);
   show(0);
 }
 
-// ---------- Figure 4: annealing, final energies per schedule ----------
+// ---------- Figure 8: annealing, final energies per schedule ----------
 function annealChart(el, N) {
   const A = S.anneal[`c${N}`], M = S.multistart[`c${N}`];
   const target = N === 20 ? S.c20_isomers_eV_per_atom.bowl : E60;
   const name = N === 20 ? "bowl" : "C₆₀";
-  const runs = A.energy.map((e, i) => ({ x: A.calls[i], y: e - target, tip: `${n0(A.md_steps[i])} MD steps: ${CLASS[A.class[i]] ?? A.class[i]}, ${(e - target).toFixed(3)} above the ${name}` }));
+  const runs = A.energy.map((e, i) => ({ x: A.calls[i], y: e - target, L: A.md_steps[i], cls: A.class[i],
+    tip: `${n0(A.md_steps[i])} MD steps: ${CLASS[A.class[i]] ?? A.class[i]}, ${(e - target).toFixed(3)} above the ${name}` }));
   const starts = M.energy.map((e, i) => ({ x: M.calls[i], y: e - target, tip: `one random relaxation: ${(e - target).toFixed(3)} above the ${name}` }));
   const med = [...new Set(A.md_steps)].map((L) => {
-    const sel = runs.filter((_, i) => A.md_steps[i] === L).map((r) => r.y).sort((a, b) => a - b);
-    const calls = A.calls.filter((_, i) => A.md_steps[i] === L);
-    return { x: calls.reduce((s, c) => s + c, 0) / calls.length, y: (sel[(sel.length - 1) >> 1] + sel[sel.length >> 1]) / 2, tip: `${n0(L)} MD steps: median ${((sel[(sel.length - 1) >> 1] + sel[sel.length >> 1]) / 2).toFixed(3)} above the ${name}` };
+    const sel = runs.filter((r) => r.L === L), m = median(sel.map((r) => r.y));
+    return { x: sel.reduce((s, r) => s + r.x, 0) / sel.length, y: m, L, ring: sel.filter((r) => r.cls === "ring").length, n: sel.length, tip: `${n0(L)} MD steps: median ${m.toFixed(3)} above the ${name}` };
   });
-  const ring = S.c20_isomers_eV_per_atom.ring - target;
-  chart(el, (width) => Plot.plot({
-    width, height: 300, style: STYLE, marginLeft: 46, marginBottom: 42,
-    x: logX("Energy and force calls per run", N === 20 ? [80, 1e5] : [300, 2e5]),
-    y: { label: "eV per atom above the target", grid: true, labelAnchor: "center", labelArrow: "none", domain: N === 20 ? [-0.03, 1.0] : [-0.04, 1.25] },
+  const ring = S.c20_isomers_eV_per_atom.ring - target, best = Math.min(...runs.map((r) => r.y)), last = med.at(-1);
+  chart(el, (width, z) => Plot.plot({
+    width, ...frame(z, 300, { left: 46 }),
+    x: logAxis("Energy and force calls per run", N === 20 ? [80, 1e5] : [300, 2e5]),
+    y: linAxis("eV per atom above the target", { grid: true, domain: N === 20 ? [-0.03, 1.0] : [-0.04, 1.25] }),
     marks: [
       Plot.ruleY([0], { stroke: C.target, strokeDasharray: "4,3", strokeWidth: 1.5 }),
-      N === 20 ? Plot.ruleY([ring], { stroke: C.ring, strokeDasharray: "4,3" }) : null,
-      N === 20 ? Plot.text(["ring"], { y: ring, frameAnchor: "left", dx: 4, dy: 8, textAnchor: "start", fill: "#6B7488" }) : null,
-      Plot.dot(starts, { x: "x", y: "y", r: 1.6, fill: C.ink, fillOpacity: 0.25 }),
-      Plot.dot(runs, { x: "x", y: "y", r: 3, fill: C.an, fillOpacity: 0.55 }),
-      Plot.dot(med, { x: "x", y: "y", r: 5, symbol: "square", fill: C.an, stroke: C.ink, strokeWidth: 1 }),
-      Plot.tip([...runs, ...med, ...starts], Plot.pointer({ x: "x", y: "y", title: "tip", fontSize: 12, fontFamily: STYLE.fontFamily })),
+      Plot.text([`target: the ${name}`], { y: 0, frameAnchor: "left", dx: 4 * z.k, dy: -8 * z.k, textAnchor: "start", fill: C.target }),
+      N === 20 ? Plot.ruleY([ring], { stroke: C.soft, strokeDasharray: "4,3" }) : null,
+      Plot.dot(starts, { x: "x", y: "y", r: 1.6 * z.k, fill: C.ink, fillOpacity: 0.25 }),
+      Plot.dot(runs, { x: "x", y: "y", r: 3 * z.k, fill: C.an, fillOpacity: 0.55 }),
+      Plot.dot(med, { x: "x", y: "y", r: 5 * z.k, symbol: "square", fill: C.an, stroke: C.ink, strokeWidth: 1 }),
+      N === 20
+        ? Plot.text([`ring: ${last.ring} of the ${last.n} slowest`, "anneals end here"], { x: 9.5e4, y: (d, i) => ring - 0.04 - 0.06 * i, textAnchor: "end", fill: C.ink, fontWeight: (d, i) => (i ? 400 : 600) })
+        : Plot.text([`best anneal: ${best.toFixed(3)} above`], { x: last.x, y: best, dy: 14 * z.k, textAnchor: "end", fill: C.ink, fontWeight: 600 }),
+      Plot.tip([...runs, ...med, ...starts], Plot.pointer({ x: "x", y: "y", title: "tip", ...z.tip })),
     ],
   }));
 }
 annealChart($("plot-an20"), 20);
 annealChart($("plot-an60"), 60);
 
-// ---------- Figure 5: cut and splice, live ----------
+// ---------- Figure 9: cut and splice, live ----------
 {
   const F = ga.frames, selA = $("cut-a"), selB = $("cut-b");
   for (const sel of [selA, selB]) {
@@ -214,8 +201,8 @@ annealChart($("plot-an60"), 60);
   make();
 }
 
-// ---------- Figure 6: the three searches at equal cost ----------
-chart($("plot-compare"), (width) => {
+// ---------- Figure 10: the three searches at equal cost ----------
+chart($("plot-compare"), (width, z) => {
   const FLOOR = 1e-3;
   let cum = 0, best = Infinity;
   const ms = S.multistart.c60.energy.map((e, i) => {
@@ -223,11 +210,10 @@ chart($("plot-compare"), (width) => {
     return { x: cum, y: best, tip: `random multistart: best of ${i + 1} starts, ${best.toFixed(3)} above C₆₀` };
   });
   const A = S.anneal.c60;
-  const an = A.energy.map((e, i) => ({ x: A.calls[i], y: e - E60, tip: `one anneal, ${n0(A.md_steps[i])} MD steps: ${(e - E60).toFixed(3)} above C₆₀` }));
+  const an = A.energy.map((e, i) => ({ x: A.calls[i], y: e - E60, L: A.md_steps[i], tip: `one anneal, ${n0(A.md_steps[i])} MD steps: ${(e - E60).toFixed(3)} above C₆₀` }));
   const med = [...new Set(A.md_steps)].map((L) => {
-    const ys = an.filter((_, i) => A.md_steps[i] === L).map((r) => r.y).sort((a, b) => a - b);
-    const m = (ys[(ys.length - 1) >> 1] + ys[ys.length >> 1]) / 2;
-    return { x: an.find((_, i) => A.md_steps[i] === L).x, y: m, tip: `anneals of ${n0(L)} MD steps: median ${m.toFixed(3)} above C₆₀` };
+    const m = median(an.filter((r) => r.L === L).map((r) => r.y));
+    return { x: an.find((r) => r.L === L).x, y: m, tip: `anneals of ${n0(L)} MD steps: median ${m.toFixed(3)} above C₆₀` };
   });
   const gaRows = S.ga.flatMap((g) => g.calls.map((c, i) => ({
     seed: g.seed, x: c, y: Math.max(g.above_c60[i], 0),
@@ -236,24 +222,30 @@ chart($("plot-compare"), (width) => {
   })));
   const found = S.ga.filter((g) => g.found).map((g) => ({ x: g.calls_total, y: 0 }));
   const ends = S.ga.filter((g) => !g.found).map((g) => ({ x: g.calls_total, y: g.above_c60.at(-1), label: `seed ${g.seed}` }));
+  const bestAn = Math.min(...an.map((r) => r.y));
   return Plot.plot({
-    width, height: Math.min(440, Math.max(300, width * 0.55)), style: STYLE, marginLeft: 52, marginBottom: 42, marginRight: 52,
-    x: logX("Energy and force calls spent", [500, 5e6]),
-    y: { label: "Best energy above C₆₀ (eV per atom)", domain: [0, 1.1], grid: true, labelAnchor: "center", labelArrow: "none" },
+    width, ...frame(z, Math.min(440, Math.max(300, width * 0.55)), { left: 52, right: 52 }),
+    x: logAxis("Energy and force calls spent", [500, 5e6]),
+    y: linAxis("Best energy above C₆₀ (eV per atom)", { domain: [0, 1.1], grid: true }),
     marks: [
-      Plot.line(ms, { x: "x", y: "y", stroke: C.ms, strokeWidth: 2, curve: "step-after" }),
-      Plot.dot(an, { x: "x", y: "y", r: 3, fill: C.an, fillOpacity: 0.5 }),
-      Plot.dot(med, { x: "x", y: "y", r: 5, symbol: "square", fill: C.an, stroke: C.ink, strokeWidth: 1 }),
-      Plot.line(gaRows, { x: "x", y: "y", z: "seed", stroke: C.ga, strokeWidth: 1.6, curve: "step-after" }),
+      Plot.rectX([{}], { x1: 500, x2: 1e5, fill: "#E9ECF1", fillOpacity: 0.7 }),
+      Plot.text(["up to 10⁵ calls (one long anneal):", "the three are level"], { x: 700, y: (d, i) => 1.04 - 0.065 * i, textAnchor: "start", fill: C.ink, fontWeight: (d, i) => (i ? 400 : 600) }),
+      Plot.ruleY([bestAn], { stroke: C.an, strokeDasharray: "4,3" }),
+      Plot.text([`best of all 54 anneals: ${bestAn.toFixed(3)}`], { x: 600, y: bestAn, dy: -8 * z.k, textAnchor: "start", fill: C.an, fontWeight: 600 }),
+      Plot.line(ms, { x: "x", y: "y", stroke: C.ms, strokeWidth: 2 * z.k, curve: "step-after" }),
+      Plot.dot(an, { x: "x", y: "y", r: 3 * z.k, fill: C.an, fillOpacity: 0.5 }),
+      Plot.dot(med, { x: "x", y: "y", r: 5 * z.k, symbol: "square", fill: C.an, stroke: C.ink, strokeWidth: 1 }),
+      Plot.line(gaRows, { x: "x", y: "y", z: "seed", stroke: C.ga, strokeWidth: 1.6 * z.k, curve: "step-after" }),
       Plot.ruleY([0]),
-      Plot.dot(found, { x: "x", y: "y", symbol: "star", r: 7, fill: C.ga, clip: false }),
-      Plot.text(ends, { x: "x", y: "y", text: "label", dx: 5, textAnchor: "start", fill: C.ga }),
-      Plot.tip([...ms, ...an, ...med, ...gaRows], Plot.pointer({ x: "x", y: "y", title: "tip", fontSize: 12, fontFamily: STYLE.fontFamily })),
+      Plot.dot(found, { x: "x", y: "y", symbol: "star", r: 7 * z.k, fill: C.ga, clip: false }),
+      Plot.text([`after that only the GA keeps going down:`, `${found.length} of ${S.ga.length} runs find C₆₀ (stars)`], { x: 600, y: (d, i) => 0.2 - 0.065 * i, textAnchor: "start", fill: C.ga, fontWeight: (d, i) => (i ? 400 : 600) }),
+      Plot.text(ends, { x: "x", y: "y", text: "label", dx: 5 * z.k, textAnchor: "start", fill: C.ga }),
+      Plot.tip([...ms, ...an, ...med, ...gaRows], Plot.pointer({ x: "x", y: "y", title: "tip", ...z.tip })),
     ],
   });
 });
 
-// ---------- Figure 7: what each search ends with ----------
+// ---------- Figure 11: what each search ends with ----------
 {
   const items = gallery.items, viewer = mountViewer($("end-view"), items, { autoRotate: false });
   const box = $("end-pick");

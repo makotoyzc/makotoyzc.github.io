@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Evolving 60 random carbon atoms into C₆₀</title>
-<meta name="description" content="A genetic algorithm with cut-and-splice crossover finds the C60 buckyball from random atoms on a tight-binding model of carbon, while random relaxation and simulated annealing do not, compared at equal cost.">
+<meta name="description" content="A genetic algorithm with cut-and-splice crossover finds the C60 buckyball from random atoms on a tight-binding model of carbon, while random relaxation and annealing do not at equal cost. The model is then checked against GFN2-xTB, DFT and measured vibrations.">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/vendor/fonts/fonts.css">
 <link rel="stylesheet" href="../assets/vendor/katex/katex.min.css">
@@ -36,36 +36,80 @@
 </header>
 
 <main class="page">
+  <nav class="subnav" aria-label="The C₆₀ project">
+    <a href="./" aria-current="page">The page</a>
+    <a href="model/">The model study</a>
+    <a href="equations/">Equations and glossary</a>
+    <a href="numbers/">Numbers and questions</a>
+  </nav>
   <h1 id="s-top">Evolving 60 random carbon atoms into C₆₀</h1>
-  <p class="lead">Put 60 carbon atoms at random and ask a computer for the arrangement with
-  the lowest energy, without telling it the answer. The answer is the C₆₀ buckyball. A
-  genetic algorithm that cuts two clusters in half and glues the halves together finds
-  it; relaxing random starts and slow cooling do not, even when they are given the same
-  computing budget.</p>
-  <p class="byline">Week 8 project, optimization. December 2026. A reproduction of Deaven
-  and Ho, <a href="https://doi.org/10.1103/PhysRevLett.75.288">Phys. Rev. Lett. 75, 288 (1995)</a>.
-  Code: <a href="https://github.com/makotoyzc/COMP2026/tree/main/agentic/08_Optimization_and_the_CC/Fullerene_GA">Fullerene_GA</a>.</p>
+  <p class="lead">If you drop 60 carbon atoms at random and ask a computer for the lowest-energy arrangement
+  without telling it the answer, the right answer is the C₆₀ buckyball. A genetic algorithm that
+  cuts two clusters in half and glues the halves together finds it, whereas relaxing random
+  starts and slow cooling both fail, even with the same computing budget. I then checked the
+  energy model itself against two better models and against measured vibrations, and C₆₀ stays
+  the lowest structure in all of them.</p>
+  <p class="byline">Week 8 optimization project, December 2026. Here I reproduce Deaven and Ho,
+  <a href="https://doi.org/10.1103/PhysRevLett.75.288">Phys. Rev. Lett. 75, 288 (1995)</a>, and
+  add a new check of the energy model. Code:
+  <a href="https://github.com/makotoyzc/COMP2026/tree/main/agentic/08_Optimization_and_the_CC/Fullerene_GA">Fullerene_GA</a>.</p>
 
   <nav class="outline" aria-label="On this page">
     <button class="outline-toggle" type="button" aria-expanded="false">Contents</button>
     <ol>
       <li><a href="#s-top">Overview</a></li>
-      <li><a href="#s-question">The question</a></li>
-      <li><a href="#s-model">The energy model</a></li>
-      <li><a href="#s-relax">Why relaxing is not enough</a></li>
-      <li><a href="#s-anneal">Simulated annealing</a></li>
-      <li><a href="#s-ga">The genetic algorithm</a>
-        <ol><li><a href="#h-cut">Cut and splice</a></li>
-            <li><a href="#h-runs">Five independent runs</a></li>
-            <li><a href="#h-endgame">The end game</a></li></ol></li>
-      <li><a href="#s-compare">Equal cost: the main result</a></li>
-      <li><a href="#s-ends">What each search ends with</a></li>
+      <li><a href="#s-why">Why C₆₀</a></li>
+      <li><a href="#s-physics">The physics</a>
+        <ol>
+          <li><a href="#h-close">Why carbon closes into cages</a></li>
+          <li><a href="#h-euler">Why exactly 12 pentagons</a></li>
+          <li><a href="#h-tb">The energy model</a></li>
+          <li><a href="#h-vib">How the cage vibrates</a></li>
+        </ol></li>
+      <li><a href="#s-method">The question and the method</a>
+        <ol>
+          <li><a href="#h-relax">Relaxing is not enough</a></li>
+          <li><a href="#h-anneal">Simulated annealing</a></li>
+          <li><a href="#h-ga">The genetic algorithm</a></li>
+        </ol></li>
+      <li><a href="#s-results">Results</a>
+        <ol>
+          <li><a href="#h-r1">1. Only the GA keeps improving</a></li>
+          <li><a href="#h-r2">2. Pentagons must not touch</a></li>
+          <li><a href="#h-r3">3. Each search ends in its own trap</a></li>
+          <li><a href="#h-r4">4. The energy model holds up</a></li>
+        </ol></li>
       <li><a href="#s-wrong">What I got wrong first</a></li>
       <li><a href="#s-checks">How each step was checked</a></li>
       <li><a href="#s-limits">Limits</a></li>
       <li><a href="#s-code">Code and papers</a></li>
     </ol>
+    <p class="outline-more"><a href="model/">The model study</a><a href="equations/">Equations and glossary</a><a href="numbers/">Numbers and questions</a></p>
   </nav>
+
+  <figure class="wide" id="fig-glance">
+    <div class="glance">
+      <div>
+        <p class="plot-title">The question</p>
+        <svg viewBox="0 0 300 172" role="img" aria-label="Sixty carbon atoms scattered at random, an arrow labeled lowest energy?, and the C60 buckyball with its 12 pentagons in red."><defs><marker id="gl-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4F596C"/></marker></defs><g font-family="'Source Sans 3', sans-serif"><circle cx="60" cy="86" r="50" fill="none" stroke="#D9DEE6" stroke-dasharray="3 3"/><circle cx="71.5" cy="49.5" r="2.4" fill="#1f77b4" opacity="0.86"/><circle cx="57.1" cy="104.1" r="2.4" fill="#1f77b4" opacity="0.66"/><circle cx="37.4" cy="91.1" r="2.4" fill="#1f77b4" opacity="0.75"/><circle cx="17.3" cy="84.6" r="2.4" fill="#1f77b4" opacity="0.74"/><circle cx="98.4" cy="74.1" r="2.4" fill="#1f77b4" opacity="0.76"/><circle cx="31.7" cy="68.3" r="2.4" fill="#1f77b4" opacity="0.63"/><circle cx="60.9" cy="54.1" r="2.4" fill="#1f77b4" opacity="0.81"/><circle cx="82.2" cy="123.6" r="2.4" fill="#1f77b4" opacity="0.77"/><circle cx="60.7" cy="51.8" r="2.4" fill="#1f77b4" opacity="0.69"/><circle cx="69.0" cy="126.5" r="2.4" fill="#1f77b4" opacity="0.71"/><circle cx="69.7" cy="73.3" r="2.4" fill="#1f77b4" opacity="0.82"/><circle cx="27.9" cy="91.5" r="2.4" fill="#1f77b4" opacity="0.65"/><circle cx="33.8" cy="70.2" r="2.4" fill="#1f77b4" opacity="0.67"/><circle cx="66.4" cy="118.6" r="2.4" fill="#1f77b4" opacity="0.63"/><circle cx="95.3" cy="73.0" r="2.4" fill="#1f77b4" opacity="0.78"/><circle cx="48.6" cy="94.2" r="2.4" fill="#1f77b4" opacity="0.65"/><circle cx="64.4" cy="102.4" r="2.4" fill="#1f77b4" opacity="0.85"/><circle cx="53.4" cy="83.8" r="2.4" fill="#1f77b4" opacity="0.90"/><circle cx="45.7" cy="77.7" r="2.4" fill="#1f77b4" opacity="0.82"/><circle cx="46.7" cy="84.2" r="2.4" fill="#1f77b4" opacity="0.86"/><circle cx="26.6" cy="93.5" r="2.4" fill="#1f77b4" opacity="0.88"/><circle cx="61.2" cy="65.2" r="2.4" fill="#1f77b4" opacity="0.64"/><circle cx="32.3" cy="98.6" r="2.4" fill="#1f77b4" opacity="0.62"/><circle cx="45.8" cy="44.8" r="2.4" fill="#1f77b4" opacity="0.78"/><circle cx="54.9" cy="41.8" r="2.4" fill="#1f77b4" opacity="0.76"/><circle cx="61.9" cy="49.5" r="2.4" fill="#1f77b4" opacity="0.85"/><circle cx="67.4" cy="92.7" r="2.4" fill="#1f77b4" opacity="0.90"/><circle cx="53.6" cy="84.2" r="2.4" fill="#1f77b4" opacity="0.93"/><circle cx="37.1" cy="57.8" r="2.4" fill="#1f77b4" opacity="0.82"/><circle cx="44.6" cy="95.4" r="2.4" fill="#1f77b4" opacity="0.63"/><circle cx="58.1" cy="77.3" r="2.4" fill="#1f77b4" opacity="0.81"/><circle cx="71.8" cy="73.6" r="2.4" fill="#1f77b4" opacity="0.62"/><circle cx="36.9" cy="114.7" r="2.4" fill="#1f77b4" opacity="0.78"/><circle cx="74.5" cy="75.8" r="2.4" fill="#1f77b4" opacity="0.63"/><circle cx="45.2" cy="102.7" r="2.4" fill="#1f77b4" opacity="0.60"/><circle cx="71.6" cy="58.6" r="2.4" fill="#1f77b4" opacity="0.68"/><circle cx="66.8" cy="73.2" r="2.4" fill="#1f77b4" opacity="0.79"/><circle cx="22.9" cy="71.2" r="2.4" fill="#1f77b4" opacity="0.80"/><circle cx="89.8" cy="58.1" r="2.4" fill="#1f77b4" opacity="0.68"/><circle cx="48.9" cy="108.7" r="2.4" fill="#1f77b4" opacity="0.73"/><circle cx="74.5" cy="122.7" r="2.4" fill="#1f77b4" opacity="0.70"/><circle cx="48.7" cy="97.8" r="2.4" fill="#1f77b4" opacity="0.77"/><circle cx="33.8" cy="109.2" r="2.4" fill="#1f77b4" opacity="0.68"/><circle cx="56.1" cy="124.5" r="2.4" fill="#1f77b4" opacity="0.85"/><circle cx="67.3" cy="104.4" r="2.4" fill="#1f77b4" opacity="0.58"/><circle cx="38.8" cy="103.8" r="2.4" fill="#1f77b4" opacity="0.88"/><circle cx="71.0" cy="114.8" r="2.4" fill="#1f77b4" opacity="0.72"/><circle cx="95.3" cy="97.5" r="2.4" fill="#1f77b4" opacity="0.83"/><circle cx="90.0" cy="70.0" r="2.4" fill="#1f77b4" opacity="0.70"/><circle cx="31.6" cy="107.5" r="2.4" fill="#1f77b4" opacity="0.76"/><circle cx="31.0" cy="58.4" r="2.4" fill="#1f77b4" opacity="0.81"/><circle cx="91.6" cy="60.5" r="2.4" fill="#1f77b4" opacity="0.71"/><circle cx="73.0" cy="115.0" r="2.4" fill="#1f77b4" opacity="0.85"/><circle cx="83.7" cy="65.6" r="2.4" fill="#1f77b4" opacity="0.73"/><circle cx="48.8" cy="93.4" r="2.4" fill="#1f77b4" opacity="0.56"/><circle cx="91.7" cy="82.1" r="2.4" fill="#1f77b4" opacity="0.71"/><circle cx="64.4" cy="65.6" r="2.4" fill="#1f77b4" opacity="0.70"/><circle cx="66.9" cy="90.9" r="2.4" fill="#1f77b4" opacity="0.85"/><circle cx="80.2" cy="90.1" r="2.4" fill="#1f77b4" opacity="0.57"/><circle cx="36.7" cy="95.7" r="2.4" fill="#1f77b4" opacity="0.64"/><path d="M120 86 H170" stroke="#4F596C" stroke-width="1.4" marker-end="url(#gl-a)"/><text x="145" y="74" text-anchor="middle" font-size="11.5" fill="#4F596C">lowest</text><text x="145" y="104" text-anchor="middle" font-size="11.5" fill="#4F596C">energy?</text><circle cx="233.0" cy="98.3" r="1.82" fill="rgb(123,175,210)"/><line x1="248.9" y1="83.6" x2="233.0" y2="98.3" stroke="#9AA3B5" stroke-width="1.1" opacity="0.35"/><circle cx="248.9" cy="83.6" r="1.82" fill="rgb(123,174,210)"/><line x1="233.0" y1="98.3" x2="211.7" y2="92.0" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><line x1="244.2" y1="62.0" x2="248.9" y2="83.6" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><circle cx="211.7" cy="92.0" r="1.86" fill="rgb(119,172,209)"/><line x1="236.3" y1="118.7" x2="233.0" y2="98.3" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><circle cx="244.2" cy="62.0" r="1.86" fill="rgb(119,172,209)"/><line x1="268.8" y1="88.6" x2="248.9" y2="83.6" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><line x1="207.3" y1="71.3" x2="211.7" y2="92.0" stroke="#9AA3B5" stroke-width="1.1" opacity="0.35"/><line x1="244.2" y1="62.0" x2="223.9" y2="56.0" stroke="#9AA3B5" stroke-width="1.1" opacity="0.35"/><circle cx="207.3" cy="71.3" r="1.90" fill="rgb(115,170,208)"/><line x1="223.9" y1="56.0" x2="207.3" y2="71.3" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><circle cx="223.9" cy="56.0" r="1.90" fill="rgb(115,170,208)"/><circle cx="236.3" cy="118.7" r="1.90" fill="rgb(115,170,208)"/><circle cx="268.8" cy="88.6" r="1.90" fill="rgb(115,170,208)"/><line x1="211.7" y1="92.0" x2="202.0" y2="108.5" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><line x1="261.3" y1="53.6" x2="244.2" y2="62.0" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><line x1="255.5" y1="123.4" x2="236.3" y2="118.7" stroke="#9AA3B5" stroke-width="1.1" opacity="0.35"/><line x1="272.0" y1="108.1" x2="268.8" y2="88.6" stroke="#9AA3B5" stroke-width="1.1" opacity="0.35"/><line x1="236.3" y1="118.7" x2="217.2" y2="124.9" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><line x1="276.5" y1="70.1" x2="268.8" y2="88.6" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><circle cx="202.0" cy="108.5" r="1.97" fill="rgb(109,166,206)"/><circle cx="261.3" cy="53.6" r="1.97" fill="rgb(109,166,206)"/><line x1="192.9" y1="66.1" x2="207.3" y2="71.3" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><line x1="219.8" y1="41.3" x2="223.9" y2="56.0" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><line x1="217.2" y1="124.9" x2="202.0" y2="108.5" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><circle cx="255.5" cy="123.4" r="1.98" fill="rgb(107,165,205)"/><line x1="272.0" y1="108.1" x2="255.5" y2="123.4" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><circle cx="272.0" cy="108.1" r="1.98" fill="rgb(107,165,205)"/><line x1="276.5" y1="70.1" x2="261.3" y2="53.6" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><circle cx="217.2" cy="124.9" r="1.99" fill="rgb(106,165,205)"/><circle cx="276.5" cy="70.1" r="2.00" fill="rgb(106,164,205)"/><line x1="188.2" y1="103.5" x2="202.0" y2="108.5" stroke="#9AA3B5" stroke-width="1.1" opacity="0.35"/><line x1="257.3" y1="39.6" x2="261.3" y2="53.6" stroke="#9AA3B5" stroke-width="1.1" opacity="0.35"/><circle cx="192.9" cy="66.1" r="2.05" fill="rgb(101,161,203)"/><circle cx="219.8" cy="41.3" r="2.05" fill="rgb(101,161,203)"/><line x1="256.3" y1="134.7" x2="255.5" y2="123.4" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><line x1="283.1" y1="109.9" x2="272.0" y2="108.1" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><line x1="218.0" y1="135.8" x2="217.2" y2="124.9" stroke="#9AA3B5" stroke-width="1.1" opacity="0.35"/><line x1="287.1" y1="71.8" x2="276.5" y2="70.1" stroke="#9AA3B5" stroke-width="1.1" opacity="0.35"/><line x1="200.6" y1="47.6" x2="192.9" y2="66.1" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><line x1="219.8" y1="41.3" x2="200.6" y2="47.6" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><line x1="192.9" y1="66.1" x2="183.6" y2="81.9" stroke="#9AA3B5" stroke-width="1.1" opacity="0.35"/><line x1="236.1" y1="33.3" x2="219.8" y2="41.3" stroke="#9AA3B5" stroke-width="1.1" opacity="0.35"/><circle cx="188.2" cy="103.5" r="2.11" fill="rgb(95,158,201)"/><circle cx="257.3" cy="39.6" r="2.11" fill="rgb(95,158,201)"/><line x1="183.6" y1="81.9" x2="188.2" y2="103.5" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><line x1="257.3" y1="39.6" x2="236.1" y2="33.3" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><circle cx="200.6" cy="47.6" r="2.14" fill="rgb(92,156,200)"/><circle cx="183.6" cy="81.9" r="2.15" fill="rgb(92,156,200)"/><circle cx="236.1" cy="33.3" r="2.15" fill="rgb(91,155,200)"/><circle cx="256.3" cy="134.7" r="2.16" fill="rgb(91,155,200)"/><circle cx="283.1" cy="109.9" r="2.16" fill="rgb(91,155,200)"/><circle cx="218.0" cy="135.8" r="2.16" fill="rgb(91,155,200)"/><circle cx="287.1" cy="71.8" r="2.17" fill="rgb(90,155,200)"/><line x1="189.0" y1="114.8" x2="188.2" y2="103.5" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><line x1="256.3" y1="134.7" x2="237.9" y2="140.8" stroke="#9AA3B5" stroke-width="1.1" opacity="0.35"/><line x1="268.4" y1="41.4" x2="257.3" y2="39.6" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><line x1="237.9" y1="140.8" x2="218.0" y2="135.8" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><line x1="290.5" y1="92.2" x2="283.1" y2="109.9" stroke="#9AA3B5" stroke-width="1.1" opacity="0.35"/><line x1="290.5" y1="92.2" x2="287.1" y2="71.8" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><line x1="273.4" y1="126.4" x2="256.3" y2="134.7" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><line x1="283.1" y1="109.9" x2="273.4" y2="126.4" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><line x1="203.6" y1="130.6" x2="218.0" y2="135.8" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><line x1="198.6" y1="45.6" x2="200.6" y2="47.6" stroke="#9AA3B5" stroke-width="1.1" opacity="0.35"/><line x1="283.0" y1="57.2" x2="287.1" y2="71.8" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><circle cx="237.9" cy="140.8" r="2.24" fill="rgb(83,150,197)"/><circle cx="290.5" cy="92.2" r="2.25" fill="rgb(82,150,197)"/><line x1="181.5" y1="79.8" x2="183.6" y2="81.9" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><line x1="234.1" y1="31.2" x2="236.1" y2="33.3" stroke="#d62728" stroke-width="1.8" opacity="0.35"/><circle cx="273.4" cy="126.4" r="2.27" fill="rgb(81,149,196)"/><circle cx="189.0" cy="114.8" r="2.29" fill="rgb(79,148,196)"/><circle cx="268.4" cy="41.4" r="2.29" fill="rgb(79,148,196)"/><line x1="203.6" y1="130.6" x2="189.0" y2="114.8" stroke="#9AA3B5" stroke-width="1.1" opacity="1"/><line x1="283.0" y1="57.2" x2="268.4" y2="41.4" stroke="#9AA3B5" stroke-width="1.1" opacity="1"/><circle cx="203.6" cy="130.6" r="2.31" fill="rgb(77,146,195)"/><circle cx="283.0" cy="57.2" r="2.31" fill="rgb(76,146,195)"/><circle cx="198.6" cy="45.6" r="2.33" fill="rgb(74,145,194)"/><line x1="235.9" y1="138.7" x2="237.9" y2="140.8" stroke="#d62728" stroke-width="1.8" opacity="1"/><line x1="288.4" y1="90.1" x2="290.5" y2="92.2" stroke="#d62728" stroke-width="1.8" opacity="1"/><circle cx="181.5" cy="79.8" r="2.35" fill="rgb(73,144,194)"/><circle cx="234.1" cy="31.2" r="2.36" fill="rgb(72,144,194)"/><line x1="184.9" y1="100.2" x2="189.0" y2="114.8" stroke="#d62728" stroke-width="1.8" opacity="1"/><line x1="271.4" y1="124.4" x2="273.4" y2="126.4" stroke="#9AA3B5" stroke-width="1.1" opacity="1"/><line x1="254.0" y1="36.2" x2="268.4" y2="41.4" stroke="#d62728" stroke-width="1.8" opacity="1"/><line x1="198.6" y1="45.6" x2="188.9" y2="62.1" stroke="#d62728" stroke-width="1.8" opacity="1"/><line x1="215.7" y1="37.3" x2="198.6" y2="45.6" stroke="#d62728" stroke-width="1.8" opacity="1"/><line x1="184.9" y1="100.2" x2="181.5" y2="79.8" stroke="#d62728" stroke-width="1.8" opacity="1"/><line x1="188.9" y1="62.1" x2="181.5" y2="79.8" stroke="#9AA3B5" stroke-width="1.1" opacity="1"/><line x1="254.0" y1="36.2" x2="234.1" y2="31.2" stroke="#d62728" stroke-width="1.8" opacity="1"/><line x1="214.7" y1="132.4" x2="203.6" y2="130.6" stroke="#d62728" stroke-width="1.8" opacity="1"/><line x1="234.1" y1="31.2" x2="215.7" y2="37.3" stroke="#9AA3B5" stroke-width="1.1" opacity="1"/><line x1="283.8" y1="68.5" x2="283.0" y2="57.2" stroke="#d62728" stroke-width="1.8" opacity="1"/><circle cx="184.9" cy="100.2" r="2.43" fill="rgb(65,139,191)"/><circle cx="254.0" cy="36.2" r="2.44" fill="rgb(64,139,191)"/><circle cx="188.9" cy="62.1" r="2.44" fill="rgb(64,139,191)"/><circle cx="215.7" cy="37.3" r="2.44" fill="rgb(64,139,191)"/><circle cx="235.9" cy="138.7" r="2.45" fill="rgb(64,139,191)"/><circle cx="288.4" cy="90.1" r="2.45" fill="rgb(64,139,191)"/><circle cx="271.4" cy="124.4" r="2.46" fill="rgb(63,138,190)"/><line x1="235.9" y1="138.7" x2="214.7" y2="132.4" stroke="#d62728" stroke-width="1.8" opacity="1"/><line x1="283.8" y1="68.5" x2="288.4" y2="90.1" stroke="#d62728" stroke-width="1.8" opacity="1"/><circle cx="214.7" cy="132.4" r="2.49" fill="rgb(60,136,189)"/><circle cx="283.8" cy="68.5" r="2.49" fill="rgb(60,136,189)"/><line x1="252.2" y1="130.7" x2="235.9" y2="138.7" stroke="#9AA3B5" stroke-width="1.1" opacity="1"/><line x1="288.4" y1="90.1" x2="279.1" y2="105.9" stroke="#9AA3B5" stroke-width="1.1" opacity="1"/><line x1="271.4" y1="124.4" x2="252.2" y2="130.7" stroke="#d62728" stroke-width="1.8" opacity="1"/><line x1="279.1" y1="105.9" x2="271.4" y2="124.4" stroke="#d62728" stroke-width="1.8" opacity="1"/><line x1="195.5" y1="101.9" x2="184.9" y2="100.2" stroke="#9AA3B5" stroke-width="1.1" opacity="1"/><line x1="254.8" y1="47.1" x2="254.0" y2="36.2" stroke="#9AA3B5" stroke-width="1.1" opacity="1"/><line x1="200.0" y1="63.9" x2="188.9" y2="62.1" stroke="#d62728" stroke-width="1.8" opacity="1"/><line x1="216.5" y1="48.6" x2="215.7" y2="37.3" stroke="#d62728" stroke-width="1.8" opacity="1"/><circle cx="252.2" cy="130.7" r="2.55" fill="rgb(54,133,187)"/><circle cx="279.1" cy="105.9" r="2.55" fill="rgb(54,133,187)"/><line x1="210.7" y1="118.4" x2="214.7" y2="132.4" stroke="#9AA3B5" stroke-width="1.1" opacity="1"/><line x1="270.0" y1="63.5" x2="283.8" y2="68.5" stroke="#9AA3B5" stroke-width="1.1" opacity="1"/><circle cx="195.5" cy="101.9" r="2.60" fill="rgb(49,130,186)"/><circle cx="254.8" cy="47.1" r="2.61" fill="rgb(49,130,186)"/><line x1="210.7" y1="118.4" x2="195.5" y2="101.9" stroke="#d62728" stroke-width="1.8" opacity="1"/><circle cx="200.0" cy="63.9" r="2.62" fill="rgb(48,129,185)"/><line x1="216.5" y1="48.6" x2="200.0" y2="63.9" stroke="#d62728" stroke-width="1.8" opacity="1"/><circle cx="216.5" cy="48.6" r="2.62" fill="rgb(48,129,185)"/><line x1="270.0" y1="63.5" x2="254.8" y2="47.1" stroke="#d62728" stroke-width="1.8" opacity="1"/><line x1="248.1" y1="116.0" x2="252.2" y2="130.7" stroke="#d62728" stroke-width="1.8" opacity="1"/><line x1="264.7" y1="100.7" x2="279.1" y2="105.9" stroke="#d62728" stroke-width="1.8" opacity="1"/><circle cx="210.7" cy="118.4" r="2.63" fill="rgb(47,128,185)"/><circle cx="270.0" cy="63.5" r="2.63" fill="rgb(46,128,185)"/><line x1="203.2" y1="83.4" x2="195.5" y2="101.9" stroke="#d62728" stroke-width="1.8" opacity="1"/><line x1="254.8" y1="47.1" x2="235.7" y2="53.3" stroke="#d62728" stroke-width="1.8" opacity="1"/><line x1="203.2" y1="83.4" x2="200.0" y2="63.9" stroke="#9AA3B5" stroke-width="1.1" opacity="1"/><line x1="235.7" y1="53.3" x2="216.5" y2="48.6" stroke="#9AA3B5" stroke-width="1.1" opacity="1"/><line x1="227.8" y1="110.0" x2="210.7" y2="118.4" stroke="#d62728" stroke-width="1.8" opacity="1"/><line x1="270.0" y1="63.5" x2="260.3" y2="80.0" stroke="#d62728" stroke-width="1.8" opacity="1"/><circle cx="203.2" cy="83.4" r="2.70" fill="rgb(40,124,183)"/><circle cx="235.7" cy="53.3" r="2.70" fill="rgb(40,124,183)"/><circle cx="248.1" cy="116.0" r="2.70" fill="rgb(40,124,183)"/><line x1="264.7" y1="100.7" x2="248.1" y2="116.0" stroke="#d62728" stroke-width="1.8" opacity="1"/><circle cx="264.7" cy="100.7" r="2.70" fill="rgb(40,124,183)"/><line x1="248.1" y1="116.0" x2="227.8" y2="110.0" stroke="#9AA3B5" stroke-width="1.1" opacity="1"/><line x1="260.3" y1="80.0" x2="264.7" y2="100.7" stroke="#9AA3B5" stroke-width="1.1" opacity="1"/><line x1="223.1" y1="88.4" x2="203.2" y2="83.4" stroke="#d62728" stroke-width="1.8" opacity="1"/><circle cx="227.8" cy="110.0" r="2.74" fill="rgb(36,122,181)"/><line x1="239.0" y1="73.7" x2="235.7" y2="53.3" stroke="#d62728" stroke-width="1.8" opacity="1"/><circle cx="260.3" cy="80.0" r="2.74" fill="rgb(36,122,181)"/><line x1="223.1" y1="88.4" x2="227.8" y2="110.0" stroke="#d62728" stroke-width="1.8" opacity="1"/><line x1="260.3" y1="80.0" x2="239.0" y2="73.7" stroke="#d62728" stroke-width="1.8" opacity="1"/><circle cx="223.1" cy="88.4" r="2.78" fill="rgb(32,120,180)"/><line x1="239.0" y1="73.7" x2="223.1" y2="88.4" stroke="#9AA3B5" stroke-width="1.1" opacity="1"/><circle cx="239.0" cy="73.7" r="2.78" fill="rgb(32,120,180)"/><text x="60" y="160" text-anchor="middle" font-size="11.5" fill="#4F596C">60 random atoms</text><text x="236" y="160" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1C2230">C₆₀, never shown</text></g></svg>
+        <p>Can a search that only sees energies and forces turn 60 random carbon atoms into the buckyball,
+  and which method gets there at the lowest cost?</p>
+      </div>
+      <div>
+        <p class="plot-title">The method</p>
+        <svg viewBox="0 0 300 180" role="img" aria-label="Three searches, one energy model: random starts relaxed downhill, annealing by molecular dynamics then relaxing, and a genetic algorithm that cuts two clusters and splices the halves, then relaxes the child. All pay in energy and force calls of the tight-binding model, and the end structures are re-scored in two better models."><defs><marker id="gm-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4F596C"/></marker></defs><g font-family="'Source Sans 3', sans-serif"><rect x="6" y="8" width="186" height="26" rx="4" fill="#fff" stroke="#1f77b4" stroke-width="1.5"/><text x="99" y="25" text-anchor="middle" font-size="11.5" fill="#1C2230">random atoms, then relax</text><rect x="6" y="42" width="186" height="26" rx="4" fill="#fff" stroke="#ff7f0e" stroke-width="1.5"/><text x="99" y="59" text-anchor="middle" font-size="11.5" fill="#1C2230">heat to 4,000 K, cool, relax</text><rect x="6" y="76" width="186" height="26" rx="4" fill="#fff" stroke="#2ca02c" stroke-width="1.5"/><text x="99" y="93" text-anchor="middle" font-size="11.5" fill="#1C2230">cut two parents, splice, relax</text><path d="M194 21 L214 48" stroke="#4F596C" stroke-width="1.3" marker-end="url(#gm-a)"/><path d="M194 55 H214" stroke="#4F596C" stroke-width="1.3" marker-end="url(#gm-a)"/><path d="M194 89 L214 62" stroke="#4F596C" stroke-width="1.3" marker-end="url(#gm-a)"/><rect x="218" y="30" width="76" height="50" rx="4" fill="#fff" stroke="#1C2230" stroke-width="1.5"/><text x="256" y="50" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1C2230">best energy</text><text x="256" y="66" text-anchor="middle" font-size="11.5" fill="#4F596C">per call spent</text><rect x="6" y="116" width="288" height="24" rx="4" fill="#F6F7F9" stroke="#1C2230" stroke-width="1.2"/><text x="150" y="132" text-anchor="middle" font-size="11.5" fill="#1C2230">every step: tight-binding energy and forces, 5.6 ms</text><rect x="6" y="148" width="288" height="24" rx="4" fill="#fff" stroke="#8A93A6" stroke-width="1.2" stroke-dasharray="4 3"/><text x="150" y="164" text-anchor="middle" font-size="11.5" fill="#4F596C">then: re-score the end structures in GFN2-xTB and DFT</text></g></svg>
+
+        <p>I compared three searches on one tight-binding model of carbon at equal numbers of energy and
+  force calls, and then checked the model against GFN2-xTB, DFT and experiment.</p>
+      </div>
+      <div>
+        <p class="plot-title">The result</p>
+        <svg viewBox="0 0 300 182" role="img" aria-label="Best energy each search reached above C60: random relaxation 0.760 eV per atom, annealing 0.383, the genetic algorithm 0 in 3 of 5 runs. Below: C60 is the lowest structure in all three energy models."><g font-family="'Source Sans 3', sans-serif"><text x="150" y="16" text-anchor="middle" font-size="11.5" fill="#4F596C">best energy above C₆₀ (eV per atom)</text><rect x="96" y="28" width="130.0" height="18" fill="#1f77b4" opacity="0.85"/><text x="90" y="41" text-anchor="end" font-size="11.5" fill="#4F596C">random starts</text><text x="231.0" y="41" font-size="11.5" font-weight="600" fill="#1C2230">0.760</text><rect x="96" y="54" width="65.5" height="18" fill="#ff7f0e" opacity="0.85"/><text x="90" y="67" text-anchor="end" font-size="11.5" fill="#4F596C">annealing</text><text x="166.5" y="67" font-size="11.5" font-weight="600" fill="#1C2230">0.383</text><rect x="96" y="80" width="0.0" height="18" fill="#2ca02c" opacity="0.85"/><text x="90" y="93" text-anchor="end" font-size="11.5" fill="#4F596C">genetic alg.</text><text x="101.0" y="93" font-size="11.5" font-weight="600" fill="#1C2230">0: found C₆₀ in 3 of 5 runs</text><line x1="96" y1="22" x2="96" y2="104" stroke="#4F596C"/><rect x="12" y="122" width="276" height="48" rx="5" fill="#F6F7F9" stroke="#D9DEE6"/><text x="150" y="141" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1C2230">C₆₀ is lowest in all three energy models:</text><text x="150" y="159" text-anchor="middle" font-size="11.5" fill="#4F596C">our tight binding, GFN2-xTB and PBE (DFT)</text></g></svg>
+        <p>Only the genetic algorithm closes the cage. The model works well near C₆₀ and is too kind to
+  wrong structures, so a better model would make C₆₀ stand out even more.</p>
+      </div>
+    </div>
+  </figure>
 
   <figure id="fig-ga" class="wide">
     <div class="view-1">
@@ -76,85 +120,263 @@
           <span class="readout" id="ga-mating">–</span>
         </div>
         <div class="controls">
-          <button id="ga-play" type="button">Play</button>
+          <button id="ga-play" type="button" aria-pressed="false">Play</button>
           <button id="ga-spin" type="button" aria-pressed="true">Stop turning</button>
         </div>
         <p class="read" id="ga-read"></p>
-        <figcaption><b>Figure 1. Live.</b> The genetic algorithm's best cluster each time
-        it improved, from the first mating to C₆₀ at mating 4,536 (run with seed 1).
-        Pentagon edges are red. Drag to turn it. Energies are binding energies per atom in
-        the tight-binding model.</figcaption>
+        <figcaption><b>Figure 1. Live.</b> The genetic algorithm's best cluster every time it improved, running from
+        the first mating to C₆₀ at mating 4,536 (for seed 1). Pentagon edges are shown in red,
+        and you can drag to turn it. Energies are binding energies per atom in the tight-binding
+        model.</figcaption>
       </div>
     </div>
   </figure>
 
-  <div class="stats wide">
-    <div><div class="v">3 of 5</div><div class="l">genetic-algorithm runs found C₆₀ (6,000 matings each at most)</div></div>
-    <div><div class="v">0 of 54</div><div class="l">simulated-annealing runs found C₆₀ or any closed cage</div></div>
-    <div><div class="v">0 of 720</div><div class="l">random starts relaxed to C₆₀; the best stopped 0.76 eV per atom above it</div></div>
-    <div><div class="v">386,000</div><div class="l">energy and force calls for the fastest find, 2 minutes on 18 cores</div></div>
-  </div>
+  <h2 id="s-why">Why C₆₀</h2>
+  <p>Back in 1985, Kroto, Heath, O'Brien, Curl and Smalley vaporized graphite with a laser and
+  noticed that clusters of exactly 60 carbon atoms showed up far more often than any other size.
+  They proposed a closed cage shaped like a soccer ball
+  (<a href="https://doi.org/10.1038/318162a0">Kroto et al. 1985</a>), which won the 1996 Nobel
+  Prize in Chemistry. Later, in 1990, Krätschmer and Huffman made C₆₀ by the gram from soot, and
+  its infrared spectrum showed the four lines predicted for that soccer-ball shape
+  (<a href="https://doi.org/10.1038/347354a0">Krätschmer et al. 1990</a>). I compare those lines
+  with my model in Figure 5.</p>
+  <p>Predicting a cluster's shape from scratch is really a search problem, where you look across all
+  ways to place the atoms for the one with the lowest energy. In 1995, Deaven and Ho showed that
+  a genetic algorithm can find C₆₀ this way starting from random atoms, so here I rebuilt their
+  experiment.</p>
 
-  <h2 id="s-question">The question</h2>
-  <p>Sixty carbon atoms have 180 coordinates, and the energy as a function of those 180
-  numbers has an enormous number of valleys (local minima). C₆₀, the soccer-ball molecule,
-  is the deepest one. A search is only told the energy and the forces; it is never shown
-  the answer.</p>
-  <p>Three searches from the week 8 notebook compete here: random multistart, simulated
-  annealing, and a genetic algorithm (GA). In 1995 Deaven and Ho showed that a GA with a
-  "cut and splice" crossover finds C₆₀, while simpler searches get stuck. I rebuilt their
-  experiment from the energy model up, and then asked one thing they did not: <b>does the
-  GA still win when every method gets the same budget?</b> The budget is counted in
-  energy and force calls, the expensive step that all three methods share.</p>
+  <h2 id="s-physics">The physics</h2>
+  <h3 id="h-close">Why carbon closes into cages</h3>
+  <p>In both graphite and C₆₀, each carbon atom makes three bonds in a plane (it is sp²-bonded) and
+  keeps one p orbital pointing out of the sheet. Atoms inside the sheet do best when it stays
+  flat, so the weak point is the edge, where an atom has only two neighbors and loses a bond's
+  worth of energy. Bending the sheet into a closed ball gets rid of every edge at the price of
+  strain, and Figure 2 measures both costs atom by atom with the model itself.</p>
 
-  <h2 id="s-model">The energy model</h2>
-  <p>The energy comes from tight binding (TB) for carbon, with the parameters of Xu, Wang,
-  Chan and Ho (1992). Each atom carries four orbitals (s, p<sub>x</sub>, p<sub>y</sub>,
-  p<sub>z</sub>) and four electrons. The electrons fill the lowest levels of a
-  240 × 240 Hamiltonian; the atomic cores repel each other:</p>
-  <p>$$E_{\rm tot} = 2\sum_{n\ \rm occupied}\varepsilon_n \;+\; \sum_i f\Big(\sum_{j\neq i}\phi(r_{ij})\Big).$$</p>
-  <p>The hoppings and the repulsion φ(r) shrink smoothly with distance and vanish beyond
-  2.6 Å. One energy and force call means one diagonalization: about 5 ms on one
-  core. Every search on this page runs 18 such calls at a time, one per core.</p>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Check of the model</th><th>Target</th><th>This model</th></tr></thead>
-    <tbody>
-      <tr><td>Diamond bond length</td><td>1.54 Å</td><td>1.539 Å</td></tr>
-      <tr><td>Graphite (one sheet) bond length</td><td>1.42 Å</td><td>1.418 Å</td></tr>
-      <tr><td>Graphite below diamond</td><td>slightly, &lt; 0.1 eV per atom</td><td>by 0.015 eV per atom</td></tr>
-      <tr><td>Forces against finite differences</td><td>agree to 10⁻⁶ eV/Å</td><td>agree to 5 × 10⁻⁸ eV/Å</td></tr>
-      <tr><td>C₆₀ bond lengths (experiment)</td><td>about 1.45 and 1.40 Å</td><td>1.458 and 1.396 Å</td></tr>
-      <tr><td>C₆₀ above graphite (DFT)</td><td>about 0.4 eV per atom</td><td>0.399 eV per atom</td></tr>
-      <tr><td>C₆₀ energy gap (highest filled to lowest empty level)</td><td>open</td><td>1.615 eV</td></tr>
-    </tbody>
-  </table></div>
-  <p>One change to the published model is my own. Its repulsion function f(x) is a quartic
-  that peaks at x = 146.5 eV and then falls, so atoms pushed on top of each other would
-  attract without limit. A random start did exactly that and collapsed to
-  −10²⁴ eV per atom. Beyond x = 100 eV I continue f along a straight line. Real structures
-  sit near x = 50 eV, so none of them change.</p>
+  <figure class="wide panel" id="fig-edges">
+    <div class="choices" id="ed-pick" role="group" aria-label="Choose a structure"></div>
+    <div class="view-1">
+      <canvas id="ed-view" class="c60" aria-label="The chosen structure in 3D, each atom colored by how strongly it is bound. Drag to turn it."></canvas>
+      <div class="side">
+        <div class="escale" aria-hidden="true"><span>more bound</span><i id="ed-scale"></i><span>less bound</span></div>
+        <div class="plot" id="plot-edges"></div>
+        <p class="read" id="ed-read"></p>
+      </div>
+    </div>
+    <figcaption><b>Figure 2. Live.</b> Each atom's share of the binding energy, computed directly in your
+    browser with the tight-binding model (the shares add up exactly to the total, as explained
+    on the <a href="equations/#eq-local">equations page</a>). Blue atoms are bound more strongly
+    than an atom of C₆₀ and red ones less. In the chart, each dot is one atom grouped by its
+    number of bonds, with dashed lines marking an atom of C₆₀ and one in a flat graphite sheet.</figcaption>
+  </figure>
+  <p>You can see this trade-off directly in the numbers. Inside the open sheet where one
+  genetic-algorithm run got stuck, an atom with three bonds is bound by −7.26 eV, just like flat
+  graphite (−7.256 eV in this model), while its 20 edge atoms average only −4.98 eV. In C₆₀,
+  every atom is bound by −6.857 eV, which means bending costs 0.399 eV per atom, or 24 eV for
+  the whole cage. The sheet's 20 edges cost 45.5 eV, and that 21.6 eV difference is exactly how
+  far it sits above C₆₀. At 20 atoms, bending is so tight that a bowl and even a ring compete
+  with the cage.</p>
 
-  <h2 id="s-relax">Why relaxing is not enough</h2>
-  <p>Relaxation follows the forces downhill (here with the L-BFGS method) and stops in the
-  nearest valley. C₆₀ sits in a narrow one: shaken by 0.1 Å it comes back, but shaken by
-  0.3 Å, a fifth of a bond length, it falls into a defective cage 0.15 eV per atom higher.
-  From random atoms it ends in tangled chains.</p>
-  <figure id="fig-relax">
+  <h3 id="h-euler">Why exactly 12 pentagons</h3>
+  <p>Any closed cage where every atom has three bonds is a polyhedron with V atoms, E bonds and F
+  rings. Euler's formula holds for every closed surface without holes,</p>
+  $$V - E + F = 2 .$$
+  <p>Three bonds per atom gives 3V = 2E, and since each bond borders two rings, $n_k$ rings of k
+  atoms give $\sum_k k\,n_k = 2E$. Combining all three makes V, E and F drop out:</p>
+  $$\sum_k (6 - k)\, n_k = 12 .$$
+  <p>For rings of 5, 6 and 7 atoms this becomes $n_5 - n_7 = 12$, so hexagons do not count at all.
+  Any cage of pentagons and hexagons therefore has exactly 12 pentagons regardless of its size,
+  and each heptagon has to be paid for with one more pentagon. C₂₀ is just those 12 pentagons,
+  while C₆₀ adds 20 hexagons, just enough that no two pentagons touch. Pentagons sharing an edge
+  strain the cage, so C₆₀ is the smallest cage keeping all 12 apart, which is the
+  isolated-pentagon rule (<a href="https://doi.org/10.1038/329529a0">Kroto 1987</a>). The
+  genetic algorithm finds this rule on its own (Result 2).</p>
+
+  <figure class="wide panel" id="fig-euler">
+    <div class="choices" id="eu-pick" role="group" aria-label="Choose a structure"></div>
+    <div class="view-1">
+      <canvas id="eu-view" class="c60" aria-label="The chosen structure in 3D, with pentagon edges red and heptagon edges green. Drag to turn it."></canvas>
+      <div class="side">
+        <div class="tally" id="eu-tally" aria-live="polite"></div>
+        <p class="read" id="eu-read" aria-live="polite"></p>
+        <div class="key"><span class="k-target">pentagon edges</span><span class="k-ga">heptagon edges</span></div>
+      </div>
+    </div>
+    <figcaption><b>Figure 3. Live.</b> Euler's count on structures from this project: the two ideal cages, a
+    cage with one turned bond (Stone–Wales), two cages the genetic algorithm passed through or
+    got stuck in, and an open sheet. The page finds the rings itself and checks them against the
+    data files, and while every closed cage here gives 2 and 12, the open sheet gives neither.</figcaption>
+  </figure>
+
+  <h3 id="h-tb">The energy model: tight binding</h3>
+  <p>To get the energy, I used tight binding (TB) for carbon with the parameters of Xu, Wang, Chan
+  and Ho (1992). Each atom carries four orbitals (s, p<sub>x</sub>, p<sub>y</sub>,
+  p<sub>z</sub>) and four electrons, and an electron can hop between orbitals on neighboring
+  atoms. The hopping depends on the two orbitals' directions relative to the bond and shrinks
+  smoothly with distance, dropping to zero beyond 2.6 Å. For 60 atoms this gives a 240 × 240
+  Hamiltonian whose lowest 120 levels hold two electrons each, along with core repulsion between
+  the atoms:</p>
+  $$E_{\rm tot} = 2\sum_{n\ \rm occupied}\varepsilon_n \;+\; \sum_i f\Big(\sum_{j\neq i}\phi(r_{ij})\Big).$$
+  <p>The first term pulls atoms together because closer atoms share electrons better, while the
+  second pushes them apart, so the bond length sits where the two balance (the chart in Figure
+  4). One energy and force call is one diagonalization taking 5.6 ms, and the page below runs
+  the same model in JavaScript.</p>
+
+  <figure class="wide panel" id="fig-tb">
+    <div class="controls">
+      <label>Bond lengths <input id="tb-s" type="range" min="0.94" max="1.06" step="0.005" value="1" aria-describedby="tb-sv"></label>
+      <span class="readout" id="tb-sv">× 1.000</span>
+      <button id="tb-reset" type="button">Relaxed cage</button>
+      <span class="seg" role="group" aria-label="Which levels"><button id="tb-near" type="button" aria-pressed="true">Near the gap</button><button id="tb-all" type="button" aria-pressed="false">All 240 levels</button></span>
+    </div>
+    <div class="tb-wrap">
+      <div class="tb-cage">
+        <canvas id="tb-view" class="c60" aria-label="C60 in 3D, each atom drawn by the chosen orbital: blue and orange are the two signs, size is the weight. Drag to turn it."></canvas>
+        <p class="read" id="tb-orb" aria-live="polite"></p>
+      </div>
+      <div class="tb-lv">
+        <p class="plot-title">One-electron levels: click one</p>
+        <svg id="tb-levels" role="group" aria-label="The model's energy levels; each bar is one orbital, filled bars hold two electrons."></svg>
+      </div>
+      <div class="side">
+        <div class="plot" id="plot-tbE"></div>
+        <p class="read" id="tb-read" aria-live="polite"></p>
+      </div>
+    </div>
+    <figcaption><b>Figure 4. Live.</b> The tight-binding model of C₆₀ running in your browser, from the
+    Hamiltonian and diagonalization to the energy. Bars represent orbitals, where filled bars
+    hold two electrons and side-by-side bars share one energy because of the cage's symmetry.
+    Clicking a level draws one of its orbitals on the cage, with blue and orange for the two
+    signs of the wave function and atom size showing the orbital's weight there. Drag the slider
+    to squeeze or stretch every bond: the levels shift, the gap changes, and the energy rises on
+    both sides of the relaxed cage. Labels like h<sub>u</sub> name the symmetry of each level of
+    the relaxed cage.</figcaption>
+  </figure>
+  <p>Near the gap, the levels are π orbitals made of the p orbitals that point out of the cage (95–98
+  % of each). The highest filled level is five-fold (h<sub>u</sub>) and the lowest empty one is
+  three-fold (t<sub>1u</sub>), followed by t<sub>1g</sub>, matching the order from simple Hückel
+  theory and experiment. Since the empty t<sub>1u</sub> level can take six more electrons,
+  filling it halfway with potassium makes K₃C₆₀, a superconductor below 18 K
+  (<a href="https://doi.org/10.1038/350600a0">Hebard et al. 1991</a>). The model gives a 1.615
+  eV gap; the other checks it passed before any search ran, plus the one change I made to it,
+  are on <a href="model/">the model-study page</a>.</p>
+
+  <h3 id="h-vib">How the cage vibrates</h3>
+  <p>Near the bottom of its valley, a structure's energy is a bowl,
+  $E \approx E_0 + \tfrac12 \sum_{ij} K_{ij}\,u_i u_j$, where $u_i$ are small displacements and
+  K is the second-derivative matrix (the Hessian). Its eigenvectors are the vibrations, and its
+  eigenvalues give their frequencies. Six of C₆₀'s 180 coordinates just move or turn the whole
+  cage, which leaves 174 vibrations, grouped by symmetry into 46 distinct frequencies. Only 14
+  of them can be measured directly (four in infrared absorption and ten in Raman scattering),
+  because symmetry forbids the other 32 in both. These 14 test the model's forces right where
+  the search ends.</p>
+
+  <figure class="wide panel" id="fig-vib">
+    <div class="controls">
+      <label class="pick">Vibration <select id="vib-pick"></select></label>
+      <button id="vib-play" type="button" aria-pressed="true">Pause</button>
+    </div>
+    <div class="view-1">
+      <canvas id="vib-view" class="c60" aria-label="C60 vibrating in the chosen mode, motion exaggerated. Drag to turn it."></canvas>
+      <div class="side">
+        <div class="plot" id="plot-vib"></div>
+        <div class="key"><span class="k-ms dot">infrared</span><span class="k-an dot">Raman</span><span class="k-off">not measurable</span></div>
+        <div class="plot" id="plot-spec"></div>
+        <p class="read" id="vib-read" aria-live="polite"></p>
+      </div>
+    </div>
+    <figcaption><b>Figure 5. Live.</b> The vibrations of C₆₀ in the tight-binding model, with the cage moving in
+    the chosen mode, exaggerated so the most mobile atom travels 0.3 Å and slowed down 10¹³
+    times. The top chart plots the 14 measurable frequencies against experiment (infrared from
+    Krätschmer et al. 1990 and Bethune et al. 1991, Raman from Bethune et al. 1991) with a ± 10
+    % band, while the bottom chart shows all 46, where each line's height is how many modes
+    share that frequency. Click a point or a line to animate it.</figcaption>
+  </figure>
+  <p>The model gets the symmetry right, with 46 frequencies carrying the labels group theory
+  predicts, and the errors follow a clear pattern. The four highest modes, which stretch bonds
+  along the surface, come out 5–10 % too stiff (the A<sub>g</sub>(2) "pentagonal pinch" sits at
+  1607 cm⁻¹ against 1470), while the two lowest modes that squash the whole cage come out 10–13
+  % too soft. The eight in between stay within 8 %, with six of them within 4 %. So the model is
+  good near C₆₀, which is what the end game needs, and I check how it does far from C₆₀ in
+  <a href="model/">the model study</a>.</p>
+
+  <h2 id="s-method">The question and the method</h2>
+  <p>Sixty carbon atoms have 180 coordinates, and C₆₀ sits in the deepest of many energy valleys
+  while each search only sees energies and forces, never the answer. I compared three searches
+  from the week 8 notebook: random multistart, simulated annealing, and a genetic algorithm
+  (GA). After rebuilding Deaven and Ho's experiment from the energy model up, I asked two things
+  they did not. <b>Does the GA still win when every method gets the same budget?</b> I count
+  that budget in energy and force calls, the expensive step all three share. <b>And is the 1992
+  energy model good enough to trust the answer?</b> I put that second question on
+  <a href="model/">its own page</a>.</p>
+
+  <figure class="wide" id="fig-flow">
+    <div class="flow-wrap landscape">
+  <svg viewBox="0 0 960 300" role="img" aria-labelledby="flow-t"><title id="flow-t">A sketch of the energy landscape: a rugged curve with many valleys and one deepest valley, C60. Random starts roll into the nearest valley. Annealing wanders over a few barriers while hot, then freezes in a middling valley. The genetic algorithm combines halves of two parents sitting in two valleys into a child that lands in the deepest one.</title>
+  <g font-family="'Source Sans 3', sans-serif">
+<defs><marker id="ls-c0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f77b4"/></marker><marker id="ls-c1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#ff7f0e"/></marker><marker id="ls-c2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2ca02c"/></marker><marker id="ls-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4F596C"/></marker></defs>
+<polygon points="60.0,264 60.0,130.0 62.4,127.0 64.8,125.5 67.2,125.4 69.7,126.6 72.1,128.5 74.5,131.0 76.9,133.3 79.3,135.3 81.8,136.6 84.2,137.0 86.6,136.6 89.0,135.5 91.4,134.0 93.8,132.5 96.2,131.3 98.7,130.9 101.1,131.6 103.5,133.4 105.9,136.5 108.3,140.6 110.8,145.5 113.2,150.7 115.6,155.7 118.0,160.0 120.4,163.2 122.8,164.9 125.2,165.1 127.7,163.6 130.1,160.6 132.5,156.5 134.9,151.7 137.3,146.7 139.8,141.9 142.2,137.8 144.6,134.6 147.0,132.4 149.4,131.4 151.8,131.2 154.2,131.6 156.7,132.2 159.1,132.6 161.5,132.4 163.9,131.5 166.3,129.6 168.8,126.8 171.2,123.3 173.6,119.3 176.0,115.4 178.4,112.0 180.8,109.5 183.2,108.3 185.7,108.7 188.1,110.7 190.5,114.3 192.9,119.1 195.3,124.9 197.8,131.1 200.2,137.2 202.6,142.8 205.0,147.4 207.4,150.7 209.8,152.8 212.3,153.6 214.7,153.3 217.1,152.3 219.5,151.0 221.9,149.9 224.3,149.2 226.8,149.2 229.2,150.1 231.6,151.8 234.0,154.1 236.4,156.7 238.8,159.2 241.2,161.2 243.7,162.2 246.1,162.1 248.5,160.5 250.9,157.5 253.3,153.3 255.8,148.1 258.2,142.5 260.6,136.8 263.0,131.7 265.4,127.5 267.8,124.7 270.2,123.4 272.7,123.6 275.1,125.3 277.5,128.1 279.9,131.6 282.3,135.5 284.8,139.1 287.2,142.3 289.6,144.6 292.0,146.1 294.4,146.7 296.8,146.6 299.2,146.1 301.7,145.6 304.1,145.6 306.5,146.3 308.9,148.0 311.3,150.9 313.8,154.9 316.2,159.8 318.6,165.2 321.0,170.7 323.4,175.8 325.8,180.0 328.2,183.0 330.7,184.3 333.1,184.0 335.5,182.1 337.9,178.8 340.3,174.4 342.8,169.4 345.2,164.4 347.6,159.7 350.0,155.7 352.4,152.8 354.8,151.0 357.2,150.2 359.7,150.3 362.1,150.9 364.5,151.5 366.9,151.9 369.3,151.7 371.8,150.6 374.2,148.6 376.6,145.7 379.0,142.1 381.4,138.3 383.8,134.5 386.2,131.4 388.7,129.2 391.1,128.4 393.5,129.1 395.9,131.4 398.3,135.1 400.8,140.0 403.2,145.5 405.6,151.2 408.0,156.7 410.4,161.3 412.8,164.8 415.2,166.9 417.7,167.6 420.1,167.0 422.5,165.4 424.9,163.2 427.3,160.6 429.8,158.3 432.2,156.5 434.6,155.4 437.0,155.2 439.4,155.7 441.8,156.8 444.3,158.0 446.7,159.1 449.1,159.6 451.5,159.1 453.9,157.3 456.3,154.2 458.8,149.7 461.2,144.1 463.6,137.8 466.0,131.2 468.4,124.8 470.8,119.1 473.3,114.5 475.7,111.5 478.1,110.0 480.5,110.1 482.9,111.5 485.3,114.1 487.8,117.3 490.2,120.6 492.6,123.7 495.0,126.1 497.4,127.7 499.8,128.4 502.2,128.2 504.7,127.3 507.1,126.2 509.5,125.2 511.9,124.7 514.3,125.0 516.8,126.3 519.2,128.8 521.6,132.2 524.0,136.5 526.4,141.1 528.8,145.8 531.2,149.8 533.7,152.9 536.1,154.7 538.5,154.8 540.9,153.3 543.3,150.2 545.8,146.0 548.2,140.8 550.6,135.3 553.0,129.9 555.4,125.1 557.8,121.3 560.2,118.5 562.7,117.0 565.1,116.6 567.5,117.1 569.9,118.0 572.3,119.0 574.8,119.7 577.2,119.9 579.6,119.1 582.0,117.6 584.4,115.2 586.8,112.4 589.2,109.4 591.7,106.6 594.1,104.7 596.5,103.8 598.9,104.4 601.3,106.5 603.8,110.1 606.2,115.1 608.6,121.1 611.0,127.5 613.4,134.0 615.8,140.1 618.2,145.1 620.7,148.9 623.1,151.3 625.5,152.3 627.9,152.0 630.3,150.7 632.8,148.9 635.2,147.0 637.6,145.3 640.0,144.2 642.4,144.0 644.8,144.5 647.2,145.9 649.7,147.7 652.1,149.6 654.5,151.3 656.9,152.3 659.3,152.4 661.8,151.2 664.2,148.7 666.6,145.0 669.0,140.3 671.4,135.2 673.8,129.9 676.2,125.2 678.7,121.4 681.1,118.9 683.5,118.1 685.9,119.0 688.3,121.6 690.8,125.7 693.2,130.9 695.6,136.7 698.0,142.7 700.4,148.5 702.8,153.8 705.2,158.4 707.7,162.3 710.1,165.6 712.5,168.5 714.9,171.4 717.3,174.6 719.8,178.6 722.2,183.5 724.6,189.6 727.0,196.7 729.4,204.8 731.8,213.5 734.2,222.3 736.7,230.7 739.1,238.1 741.5,244.0 743.9,248.0 746.3,250.0 748.8,249.8 751.2,247.6 753.6,243.6 756.0,238.4 758.4,232.3 760.8,225.9 763.2,219.6 765.7,213.8 768.1,208.8 770.5,204.5 772.9,200.8 775.3,197.7 777.8,194.7 780.2,191.5 782.6,187.8 785.0,183.4 787.4,178.2 789.8,172.3 792.2,165.7 794.7,158.9 797.1,152.2 799.5,146.1 801.9,141.1 804.3,137.5 806.8,135.6 809.2,135.5 811.6,137.0 814.0,139.9 816.4,143.9 818.8,148.3 821.2,152.8 823.7,156.6 826.1,159.6 828.5,161.2 830.9,161.5 833.3,160.4 835.8,158.1 838.2,155.0 840.6,151.5 843.0,148.0 845.4,145.0 847.8,142.6 850.2,141.1 852.7,140.4 855.1,140.5 857.5,141.0 859.9,141.6 862.3,141.8 864.8,141.4 867.2,139.9 869.6,137.2 872.0,133.3 874.4,128.3 876.8,122.5 879.2,116.3 881.7,110.2 884.1,104.7 886.5,100.3 888.9,97.4 891.3,96.0 893.8,96.3 896.2,98.1 898.6,101.2 901.0,105.0 903.4,109.3 905.8,113.3 908.3,116.9 910.7,119.6 913.1,121.2 915.5,121.9 917.9,121.8 920.3,121.0 922.8,120.1 925.2,119.4 927.6,119.2 930.0,119.9 930.0,264" fill="#F1F3F6"/>
+<polyline points="60.0,130.0 62.4,127.0 64.8,125.5 67.2,125.4 69.7,126.6 72.1,128.5 74.5,131.0 76.9,133.3 79.3,135.3 81.8,136.6 84.2,137.0 86.6,136.6 89.0,135.5 91.4,134.0 93.8,132.5 96.2,131.3 98.7,130.9 101.1,131.6 103.5,133.4 105.9,136.5 108.3,140.6 110.8,145.5 113.2,150.7 115.6,155.7 118.0,160.0 120.4,163.2 122.8,164.9 125.2,165.1 127.7,163.6 130.1,160.6 132.5,156.5 134.9,151.7 137.3,146.7 139.8,141.9 142.2,137.8 144.6,134.6 147.0,132.4 149.4,131.4 151.8,131.2 154.2,131.6 156.7,132.2 159.1,132.6 161.5,132.4 163.9,131.5 166.3,129.6 168.8,126.8 171.2,123.3 173.6,119.3 176.0,115.4 178.4,112.0 180.8,109.5 183.2,108.3 185.7,108.7 188.1,110.7 190.5,114.3 192.9,119.1 195.3,124.9 197.8,131.1 200.2,137.2 202.6,142.8 205.0,147.4 207.4,150.7 209.8,152.8 212.3,153.6 214.7,153.3 217.1,152.3 219.5,151.0 221.9,149.9 224.3,149.2 226.8,149.2 229.2,150.1 231.6,151.8 234.0,154.1 236.4,156.7 238.8,159.2 241.2,161.2 243.7,162.2 246.1,162.1 248.5,160.5 250.9,157.5 253.3,153.3 255.8,148.1 258.2,142.5 260.6,136.8 263.0,131.7 265.4,127.5 267.8,124.7 270.2,123.4 272.7,123.6 275.1,125.3 277.5,128.1 279.9,131.6 282.3,135.5 284.8,139.1 287.2,142.3 289.6,144.6 292.0,146.1 294.4,146.7 296.8,146.6 299.2,146.1 301.7,145.6 304.1,145.6 306.5,146.3 308.9,148.0 311.3,150.9 313.8,154.9 316.2,159.8 318.6,165.2 321.0,170.7 323.4,175.8 325.8,180.0 328.2,183.0 330.7,184.3 333.1,184.0 335.5,182.1 337.9,178.8 340.3,174.4 342.8,169.4 345.2,164.4 347.6,159.7 350.0,155.7 352.4,152.8 354.8,151.0 357.2,150.2 359.7,150.3 362.1,150.9 364.5,151.5 366.9,151.9 369.3,151.7 371.8,150.6 374.2,148.6 376.6,145.7 379.0,142.1 381.4,138.3 383.8,134.5 386.2,131.4 388.7,129.2 391.1,128.4 393.5,129.1 395.9,131.4 398.3,135.1 400.8,140.0 403.2,145.5 405.6,151.2 408.0,156.7 410.4,161.3 412.8,164.8 415.2,166.9 417.7,167.6 420.1,167.0 422.5,165.4 424.9,163.2 427.3,160.6 429.8,158.3 432.2,156.5 434.6,155.4 437.0,155.2 439.4,155.7 441.8,156.8 444.3,158.0 446.7,159.1 449.1,159.6 451.5,159.1 453.9,157.3 456.3,154.2 458.8,149.7 461.2,144.1 463.6,137.8 466.0,131.2 468.4,124.8 470.8,119.1 473.3,114.5 475.7,111.5 478.1,110.0 480.5,110.1 482.9,111.5 485.3,114.1 487.8,117.3 490.2,120.6 492.6,123.7 495.0,126.1 497.4,127.7 499.8,128.4 502.2,128.2 504.7,127.3 507.1,126.2 509.5,125.2 511.9,124.7 514.3,125.0 516.8,126.3 519.2,128.8 521.6,132.2 524.0,136.5 526.4,141.1 528.8,145.8 531.2,149.8 533.7,152.9 536.1,154.7 538.5,154.8 540.9,153.3 543.3,150.2 545.8,146.0 548.2,140.8 550.6,135.3 553.0,129.9 555.4,125.1 557.8,121.3 560.2,118.5 562.7,117.0 565.1,116.6 567.5,117.1 569.9,118.0 572.3,119.0 574.8,119.7 577.2,119.9 579.6,119.1 582.0,117.6 584.4,115.2 586.8,112.4 589.2,109.4 591.7,106.6 594.1,104.7 596.5,103.8 598.9,104.4 601.3,106.5 603.8,110.1 606.2,115.1 608.6,121.1 611.0,127.5 613.4,134.0 615.8,140.1 618.2,145.1 620.7,148.9 623.1,151.3 625.5,152.3 627.9,152.0 630.3,150.7 632.8,148.9 635.2,147.0 637.6,145.3 640.0,144.2 642.4,144.0 644.8,144.5 647.2,145.9 649.7,147.7 652.1,149.6 654.5,151.3 656.9,152.3 659.3,152.4 661.8,151.2 664.2,148.7 666.6,145.0 669.0,140.3 671.4,135.2 673.8,129.9 676.2,125.2 678.7,121.4 681.1,118.9 683.5,118.1 685.9,119.0 688.3,121.6 690.8,125.7 693.2,130.9 695.6,136.7 698.0,142.7 700.4,148.5 702.8,153.8 705.2,158.4 707.7,162.3 710.1,165.6 712.5,168.5 714.9,171.4 717.3,174.6 719.8,178.6 722.2,183.5 724.6,189.6 727.0,196.7 729.4,204.8 731.8,213.5 734.2,222.3 736.7,230.7 739.1,238.1 741.5,244.0 743.9,248.0 746.3,250.0 748.8,249.8 751.2,247.6 753.6,243.6 756.0,238.4 758.4,232.3 760.8,225.9 763.2,219.6 765.7,213.8 768.1,208.8 770.5,204.5 772.9,200.8 775.3,197.7 777.8,194.7 780.2,191.5 782.6,187.8 785.0,183.4 787.4,178.2 789.8,172.3 792.2,165.7 794.7,158.9 797.1,152.2 799.5,146.1 801.9,141.1 804.3,137.5 806.8,135.6 809.2,135.5 811.6,137.0 814.0,139.9 816.4,143.9 818.8,148.3 821.2,152.8 823.7,156.6 826.1,159.6 828.5,161.2 830.9,161.5 833.3,160.4 835.8,158.1 838.2,155.0 840.6,151.5 843.0,148.0 845.4,145.0 847.8,142.6 850.2,141.1 852.7,140.4 855.1,140.5 857.5,141.0 859.9,141.6 862.3,141.8 864.8,141.4 867.2,139.9 869.6,137.2 872.0,133.3 874.4,128.3 876.8,122.5 879.2,116.3 881.7,110.2 884.1,104.7 886.5,100.3 888.9,97.4 891.3,96.0 893.8,96.3 896.2,98.1 898.6,101.2 901.0,105.0 903.4,109.3 905.8,113.3 908.3,116.9 910.7,119.6 913.1,121.2 915.5,121.9 917.9,121.8 920.3,121.0 922.8,120.1 925.2,119.4 927.6,119.2 930.0,119.9" fill="none" stroke="#1C2230" stroke-width="2"/>
+<path d="M38 260 V88" stroke="#4F596C" stroke-width="1.3" marker-end="url(#ls-ink)"/>
+<text x="30" y="173.0" transform="rotate(-90 30 173.0)" text-anchor="middle" font-size="12.5" fill="#4F596C">energy</text>
+<text x="495.0" y="284" text-anchor="middle" font-size="12.5" fill="#4F596C">every way to place 60 atoms: 180 coordinates, drawn here as one</text>
+<circle cx="112.2" cy="74.0" r="5" fill="#1f77b4"/>
+<path d="M112.2 80.0 Q112.2 135.1 125.2 157.1" fill="none" stroke="#1f77b4" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ls-c0)"/>
+<circle cx="125.2" cy="161.1" r="4.5" fill="#1f77b4"/>
+<circle cx="234.0" cy="74.0" r="5" fill="#1f77b4"/>
+<path d="M234.0 80.0 Q234.0 132.2 243.7 154.2" fill="none" stroke="#1f77b4" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ls-c0)"/>
+<circle cx="243.7" cy="158.2" r="4.5" fill="#1f77b4"/>
+<circle cx="329.7" cy="74.0" r="5" fill="#1f77b4"/>
+<path d="M329.7 80.0 Q329.7 154.3 330.7 176.3" fill="none" stroke="#1f77b4" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ls-c0)"/>
+<circle cx="330.7" cy="180.3" r="4.5" fill="#1f77b4"/>
+<text x="77.4" y="18" font-size="13" font-weight="600" fill="#1f77b4">random starts</text>
+<text x="77.4" y="33" font-size="12" fill="#4F596C">each rolls into the nearest valley</text>
+<path d="M390.6 103.9 L393.8 88.7 L397.0 113.4 L400.2 130.3 L403.4 115.6 L406.6 119.1 L409.7 148.6 L412.9 152.4 L416.1 134.3 L419.3 141.4 L422.5 158.2 L425.7 144.7 L428.9 127.4 L432.1 139.2 L435.3 148.5 L438.4 133.5 L441.6 129.6 L444.8 147.7 L448.0 150.6 L451.2 135.5 L454.4 136.2 L457.6 145.3 L460.8 133.1 L464.0 114.2 L467.2 114.0 L470.4 114.6 L473.5 99.7 L476.7 91.6 L479.9 101.0 L483.1 105.4 L486.3 100.3 L489.5 105.5 L492.7 118.0 L495.9 119.2 L499.1 114.8 L502.2 118.7 L505.4 122.4 L508.6 117.5 L511.8 114.4 L515.0 119.1 L518.2 123.1 L521.4 124.9 L524.6 130.9 L527.8 139.5 L531.0 145.1 L534.2 148.8 L538.5 148.8" fill="none" stroke="#ff7f0e" stroke-width="1.8" marker-end="url(#ls-c1)"/>
+<text x="408.0" y="18" font-size="13" font-weight="600" fill="#ff7f0e">annealing</text>
+<text x="408.0" y="33" font-size="12" fill="#4F596C">hot enough to cross barriers,</text>
+<text x="408.0" y="47" font-size="12" fill="#4F596C">then freezes wherever it is</text>
+<circle cx="659.3" cy="147.4" r="5" fill="#2ca02c"/>
+<circle cx="862.3" cy="136.8" r="5" fill="#2ca02c"/>
+<path d="M659.3 142.4 Q702.8 72.4 740.3 232.0" fill="none" stroke="#2ca02c" stroke-width="1.8" marker-end="url(#ls-c2)"/>
+<path d="M862.3 131.8 Q804.3 61.8 752.3 232.0" fill="none" stroke="#2ca02c" stroke-width="1.8" marker-end="url(#ls-c2)"/>
+<text x="669.0" y="18" font-size="13" font-weight="600" fill="#2ca02c">genetic algorithm</text>
+<text x="669.0" y="33" font-size="12" fill="#4F596C">a child of two parents' halves</text>
+<text x="669.0" y="47" font-size="12" fill="#4F596C">can land far away, and deeper</text>
+<polygon points="746.3,243.0 748.7,248.8 754.9,249.2 750.1,253.2 751.6,259.3 746.3,256.0 741.0,259.3 742.5,253.2 737.8,249.2 744.0,248.8" fill="#d62728"/>
+<text x="746.3" y="274.0" text-anchor="middle" font-size="13" font-weight="600" fill="#d62728">C₆₀</text>
+  </g></svg>
+    </div>
+    <figcaption><b>The three searches on one landscape</b> (a sketch, not data). All three finish every try the
+    same way, relaxing downhill on the tight-binding energy until the forces vanish, and differ
+    in where they start. Random starts begin anywhere and roll into the nearest valley, while
+    annealing heats the cluster so it can hop a few barriers, though it still freezes long
+    before finding the deepest valley. The genetic algorithm builds each new start from halves
+    of two good clusters, which can place it in a valley far from both parents. Every relaxation
+    step and every MD step is one energy and force call, which is the shared budget.</figcaption>
+  </figure>
+
+  <h3 id="h-relax">Relaxing is not enough</h3>
+  <p>Relaxation follows the forces downhill (I used L-BFGS here) and stops in the nearest valley, and
+  C₆₀ sits in a narrow one. Shaken by 0.1 Å it comes right back, but shaken by 0.3 Å (a fifth of
+  a bond length) it falls into a defective cage 0.15 eV per atom higher. Starting from random
+  atoms, it ends in tangled chains.</p>
+  <figure id="fig-relax" class="wide">
     <div class="plot" id="plot-relax"></div>
     <div class="key"><span class="k-ms band-solid">720 random starts, each relaxed</span><span class="k-target dash">C₆₀</span></div>
-    <figcaption><b>Figure 2.</b> Where 720 relaxations from random atoms end, in energy
-    above C₆₀. None comes within 0.76 eV per atom. The best has 3 pentagons, 4 hexagons
-    and 30 atoms with only two bonds. On C₂₀ the same test fails too: 0 of 1,000 random
-    starts reach the lowest isomer (a bowl), the cage or even the ring.</figcaption>
+    <figcaption><b>Figure 6.</b> Final energies above C₆₀ for 720 relaxations from random atoms, none of which
+    come within 0.76 eV per atom. The best one has 3 pentagons, 4 hexagons and 30 atoms with
+    only two bonds. I ran the same test on C₂₀ and it fails there too, with 0 of 1,000 random
+    starts reaching the lowest isomer (a bowl), the cage or even the ring.</figcaption>
   </figure>
-  <p>So a search has to choose where the relaxations start. The next two methods do that
-  in different ways.</p>
+  <p>So a search has to choose where those relaxations start, and the next two methods handle that in
+  different ways.</p>
 
-  <h2 id="s-anneal">Simulated annealing</h2>
-  <p>Annealing heats the cluster and cools it slowly, so it can climb out of shallow valleys
-  while it is hot. I ran it as molecular dynamics (MD): the atoms move under the
-  tight-binding forces with a thermostat that falls linearly from 4,000 K to 0, then the
-  cluster is relaxed. Every MD step is one energy and force call.</p>
+  <h3 id="h-anneal">Simulated annealing</h3>
+  <p>Annealing heats the cluster up and cools it slowly so it can climb out of shallow valleys while
+  it is hot. I ran it as molecular dynamics (MD), moving the atoms under the tight-binding
+  forces with a Langevin thermostat whose temperature drops linearly from 4,000 K to 0, followed
+  by a relaxation. Every MD step is one energy and force call.</p>
   <figure id="fig-anneal-path" class="wide">
     <div class="view-1">
       <canvas id="an-view" class="c60" aria-label="A C60 annealing run, drawn in 3D. Drag to turn it."></canvas>
@@ -163,12 +385,12 @@
           <label>MD step <input id="an-frame" type="range" min="0" max="0" step="1" value="0"></label>
           <span class="readout" id="an-step">–</span>
         </div>
-        <div class="controls"><button id="an-play" type="button">Play</button></div>
+        <div class="controls"><button id="an-play" type="button" aria-pressed="false">Play</button></div>
         <p class="read" id="an-read"></p>
-        <figcaption><b>Figure 3. Live.</b> One C₆₀ anneal of 100,000 MD steps (100 ps),
-        one frame per 1,000 steps, then the final relaxation. The hot cluster is a tangle of
-        chains; as it cools, rings and pieces of curved sheet form, and it freezes long
-        before it can close into a cage.</figcaption>
+        <figcaption><b>Figure 7. Live.</b> One C₆₀ anneal lasting 100,000 MD steps (100 ps), shown at one frame per
+        1,000 steps followed by the final relaxation. While hot the cluster is a tangle of
+        chains, and as it cools it forms rings and pieces of curved sheet, freezing long before
+        it can close into a cage.</figcaption>
       </div>
     </div>
   </figure>
@@ -178,34 +400,32 @@
       <div><p class="plot-title">C₆₀: energy above C₆₀</p><div class="plot" id="plot-an60"></div></div>
     </div>
     <div class="key"><span class="k-an dot">one anneal</span><span class="k-sq">median of a schedule</span><span class="k-ink dot">one random relaxation</span><span class="k-target dash">target</span><span class="k-gap dash">C₂₀ ring</span></div>
-    <figcaption><b>Figure 4.</b> Final energies against cost per run. C₂₀: 36 runs at
-    each of 2,000 to 60,000 MD steps. C₆₀: 18 runs at each of 10,000 to 100,000 MD steps.
-    No anneal reaches either target. Hover a point for what it is.</figcaption>
+    <figcaption><b>Figure 8.</b> Final energies against cost per run: 36 runs at each of 2,000 to 60,000 MD
+    steps for C₂₀ and 18 runs at each of 10,000 to 100,000 MD steps for C₆₀. No anneal reaches
+    either target. Hover a point to see what it is.</figcaption>
   </figure>
-  <p><b>On C₂₀, slower cooling makes things worse in an interesting way.</b> It ends more
-  and more often in the 20-atom ring (20 of 36 runs at 60,000 steps), which is
-  0.163 eV per atom above the bowl, and never in the bowl. A likely reason, not checked
-  here: annealing ends in whatever is most stable where the cluster freezes, not at 0 K.
-  A floppy ring has more vibrational entropy than a bowl, and turning a ring into a bowl
+  <p><b>On C₂₀, slower cooling makes things worse in an interesting way.</b> It ends in the 20-atom
+  ring more and more often (20 of 36 runs at 60,000 steps), even though that is 0.163 eV per
+  atom above the bowl, and never lands in the bowl. A likely reason, which I did not test here,
+  is that annealing ends in whatever is most stable where the cluster freezes rather than at 0
+  K: a floppy ring has more vibrational entropy than a bowl, and turning a ring into a bowl
   means forming many bonds at once.</p>
-  <p><b>On C₆₀ annealing improves slowly but never closes a cage.</b> The best run ends
-  0.383 eV per atom above C₆₀, half of multistart's best gap. Each roughly 3× longer
-  anneal lowers the median by about 0.13 eV per atom. Even after 100,000 steps the median
-  run has 28 of its 60 atoms in chains.</p>
+  <p><b>On C₆₀, annealing improves slowly and never closes a cage.</b> The best run ends 0.383 eV per
+  atom above C₆₀, half of multistart's best gap, and each roughly 3× longer anneal drops the
+  median by about 0.13 eV per atom. Even after 100,000 steps, the median run still has 28 of its
+  60 atoms in chains.</p>
 
-  <h2 id="s-ga">The genetic algorithm</h2>
-  <p>The GA keeps a small population: four relaxed clusters. Each step (a "mating") it
-  picks two parents, favoring low energy with weight $e^{-E/T}$ at $T$ = 0.2 eV per atom,
-  makes a child, relaxes the child, and lets it replace the worst member if it is lower.
-  A child whose energy is within 0.01 eV per atom of a member counts as a copy, so the
-  population cannot fill up with one structure. There is no mutation. These are Deaven
-  and Ho's settings; I run 18 matings at once, one per core.</p>
-
-  <h3 id="h-cut">Cut and splice</h3>
-  <p>The child is made in space, not by atom number, because atom labels mean nothing.
-  Turn each parent to its own random orientation, cut both with the same horizontal
-  plane through their centers, and keep the top of one and the bottom of the other. Then
-  slide the halves apart or together until the child has exactly 60 atoms.</p>
+  <h3 id="h-ga">The genetic algorithm</h3>
+  <p>The GA keeps a small population of four relaxed clusters. At each step (a "mating"), it picks
+  two parents favoring low energy with weight $e^{-E/T}$ at $T$ = 0.2 eV per atom, builds and
+  relaxes a child, and replaces the worst member if the child is lower. Any child within 0.01 eV
+  per atom of a member counts as a copy so the population cannot fill up with one structure, and
+  there is no mutation. These are Deaven and Ho's settings, and I run 18 matings at once, one
+  per core.</p>
+  <p>Because atom labels mean nothing, I make the child in space rather than by atom number. I turn
+  each parent to its own random orientation, cut both with the same horizontal plane through
+  their centers, take the top of one and the bottom of the other, and slide the halves apart or
+  together until the child has exactly 60 atoms.</p>
   <figure id="fig-cut" class="wide">
     <div class="controls">
       <label class="pick">Parent A <select id="cut-a"></select></label>
@@ -219,15 +439,13 @@
     </div>
     <div class="key"><span class="k-a dot">from parent A (top half)</span><span class="k-b dot">from parent B (bottom half)</span><span class="k-off dot">left out</span></div>
     <p class="read" id="cut-read"></p>
-    <figcaption><b>Figure 5. Live.</b> The same cut-and-splice step as the code, run in
-    your browser on two clusters from the seed 1 run. Each click turns both parents to new
-    random orientations and cuts again. The child is shown before relaxing: the GA would
-    now relax it (a few hundred energy and force calls) and only then judge it.</figcaption>
+    <figcaption><b>Figure 9. Live.</b> The same cut-and-splice step as in my code, running in your browser on
+    two clusters from the seed 1 run. Each click turns both parents to new random orientations
+    and cuts again. This shows the child before relaxation, whereas the GA would relax it first
+    (84 energy and force calls on average in this run) and judge it afterward.</figcaption>
   </figure>
-
-  <h3 id="h-runs">Five independent runs</h3>
-  <p>Each run starts from four new random clusters and stops when it reaches C₆₀ or after
-  6,000 matings.</p>
+  <p>I ran the GA five times, each run starting from four new random clusters and stopping once it
+  reached C₆₀ or hit 6,000 matings.</p>
   <div class="table-wrap"><table>
     <thead><tr><th>Seed</th><th>Found C₆₀</th><th class="num">Matings</th><th class="num">Energy and force calls</th><th class="num">Best, above C₆₀</th><th>Best structure</th><th class="num">Time</th></tr></thead>
     <tbody>
@@ -238,15 +456,50 @@
       <tr><td>5</td><td class="yes">yes</td><td class="num">5,337</td><td class="num">1,429,947</td><td class="num">0</td><td>C₆₀</td><td class="num">419 s</td></tr>
     </tbody>
   </table></div>
-  <p>Energies in eV per atom. The two failures are the two traps that seed 1 passed through
-  on its way: seed 2 never closed a cage, and seed 3 closed one but could not finish the
-  end game below. Equal matings is not equal cost: relaxing a child took 84 calls on
-  average in seed 1 and 478 in seed 2, which is why the comparison below counts calls.</p>
+  <p>Energies are in eV per atom. Equal matings do not mean equal cost, since relaxing a child
+  averaged 84 calls in seed 1 and 478 in seed 2, which is why I compare by calls.</p>
 
-  <h3 id="h-endgame">The end game: pentagons must not touch</h3>
-  <p>Seed 1's path matches Deaven and Ho's: a fast fall through tangled, half-open cages,
-  then a long end game among closed cages that already have the right 12 pentagons and
-  20 hexagons.</p>
+  <h2 id="s-results">Results</h2>
+  <div class="table-wrap wide"><table class="answers">
+    <thead><tr><th>Question</th><th>Answer</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>Does the GA beat the simpler searches at equal cost?</td><td><b>Yes, though not right away.</b> Up to about 100,000 calls all three stay level, and after
+  that only the GA keeps going down, with 3 of 5 runs finding C₆₀ within the budget of the 18
+  longest anneals together, which found nothing closed.</td><td><a href="#h-r1">Figure 10</a></td></tr>
+      <tr><td>How does the GA finish?</td><td><b>By separating touching pentagons.</b> Seed 1's last 2,770 matings only remove two places
+  where pentagons share an edge, so the optimizer finds the isolated-pentagon rule on its own.</td><td><a href="#h-r2">Figure 1, table</a></td></tr>
+      <tr><td>Can the 1992 energy model be trusted?</td><td><b>For this question, yes.</b> C₆₀ comes out lowest in our tight binding, in GFN2-xTB and in
+  DFT. Because the model works well near C₆₀ and is too kind to wrong structures, a better model
+  would make C₆₀ stand out even more.</td><td><a href="#h-r4">Result 4</a>, <a href="model/">model study</a></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 id="h-r1">1. At equal cost, only the genetic algorithm keeps improving</h3>
+  <figure id="fig-compare" class="wide">
+    <div class="plot" id="plot-compare"></div>
+    <div class="key"><span class="k-ms">random multistart, best so far</span><span class="k-an dot">one anneal</span><span class="k-sq">anneal median</span><span class="k-ga">genetic algorithm, one line per run</span><span class="k-star">found C₆₀</span></div>
+    <figcaption><b>Figure 10.</b> Best energy above C₆₀ versus energy and force calls spent (on a log scale). A
+    star marks any run that found C₆₀ within 0.001 eV per atom, while seed 3 ends just above the
+    axis at 0.036. Hover for details.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Up to about 100,000 calls, the cost of one long anneal, all three methods stay level.</b> At
+    that budget the GA runs sit 0.27 to 0.78 eV per atom above C₆₀, single long anneals at 0.38
+    to 0.76, and multistart's best at 0.79.</li>
+    <li><b>After that, only the GA keeps going down.</b> Every GA run beat the best of all 54 anneals
+    between 86,000 and 1.6 million calls, with a median of 456,000.</li>
+    <li><b>At the budget of all 18 longest anneals together, 1.8 million calls,</b> 3 of 5 GA runs had
+    found C₆₀, a fourth reached a closed cage 0.036 above it, and the worst matched the best
+    anneal (0.372 against 0.383).</li>
+  </ul>
+  <p>Therefore, Deaven and Ho's conclusion holds up on an equal budget. Relaxation and annealing
+  stall in open or chain-rich structures, while cut and splice is what closes the cage, so the
+  GA wins because it keeps improving even if it is not cheap at first.</p>
+
+  <h3 id="h-r2">2. The end game: pentagons must not touch</h3>
+  <p>Seed 1's path (Figure 1) looks just like Deaven and Ho's, falling quickly through tangled,
+  half-open cages before a long end game among closed cages that already have the right 12
+  pentagons and 20 hexagons.</p>
   <div class="table-wrap"><table>
     <thead><tr><th class="num">Mating</th><th class="num">Above C₆₀ (eV per atom)</th><th class="num">Pentagons / hexagons / heptagons</th><th class="num">Pairs of touching pentagons</th></tr></thead>
     <tbody>
@@ -257,63 +510,70 @@
       <tr><td class="num">4,536</td><td class="num">0</td><td class="num">12 / 20 / 0</td><td class="num">0</td></tr>
     </tbody>
   </table></div>
-  <p>The last 2,770 matings only remove the last two places where pentagons share an edge.
-  Each such pair costs about 0.7 eV. Every pentagon ends up surrounded by hexagons: the
-  isolated-pentagon rule of fullerene chemistry, found here by the optimizer alone.</p>
+  <p>In every row, pentagons minus heptagons is 12, as Euler's rule requires for a closed cage: 15 −
+  3 = 14 − 2 = 12 − 0 = 12 (Figure 3). The last 2,770 matings only remove the final two places
+  where pentagons share an edge, with each pair costing about 0.7 eV. Every pentagon ends up
+  surrounded by hexagons, so the optimizer finds the isolated-pentagon rule of fullerene
+  chemistry on its own.</p>
 
-  <h2 id="s-compare">Equal cost: the main result</h2>
-  <figure id="fig-compare" class="wide">
-    <div class="plot" id="plot-compare"></div>
-    <div class="key"><span class="k-ms">random multistart, best so far</span><span class="k-an dot">one anneal</span><span class="k-sq">anneal median</span><span class="k-ga">genetic algorithm, one line per run</span><span class="k-star">found C₆₀</span></div>
-    <figcaption><b>Figure 6.</b> Best energy above C₆₀ against energy and force calls
-    spent (log scale). A star marks a run that found C₆₀, within 0.001 eV per atom. Seed 3
-    ends just above the axis, at 0.036. Hover for details.</figcaption>
-  </figure>
-  <ul>
-    <li><b>Up to about 100,000 calls, the cost of one long anneal, the three methods are
-    level.</b> At that cost the GA runs are 0.27 to 0.78 eV per atom above C₆₀, single
-    long anneals 0.38 to 0.76, and multistart's best 0.76.</li>
-    <li><b>After that only the GA keeps going down.</b> Each GA run passed the best of all
-    54 anneals at between 86,000 and 1.6 million calls (median 456,000).</li>
-    <li><b>At the budget of the 18 longest anneals together, 1.8 million calls,</b> 3 of 5
-    GA runs had found C₆₀, a fourth was a closed cage 0.036 above it, and the worst was
-    level with the best anneal (0.372 against 0.383).</li>
-  </ul>
-  <p>So Deaven and Ho's conclusion survives an equal budget: relaxation and annealing stall
-  in open or chain-rich structures, and cut and splice is what closes the cage. The GA's
-  advantage is not that it is cheap at first; it is that it keeps improving.</p>
-
-  <h2 id="s-ends">What each search ends with</h2>
+  <h3 id="h-r3">3. Each search ends in its own trap</h3>
   <figure id="fig-ends" class="wide">
     <div class="view-1">
       <canvas id="end-view" class="c60" aria-label="The final structure of the chosen search, drawn in 3D. Drag to turn it."></canvas>
       <div class="side">
         <div class="choices" id="end-pick" role="group" aria-label="Choose a search"></div>
         <p class="read" id="end-read"></p>
-        <figcaption><b>Figure 7. Live.</b> The lowest structure each search reached. Pentagon
-        edges are red. Drag to turn it.</figcaption>
+        <figcaption><b>Figure 11. Live.</b> The lowest structure each search reached, with pentagon edges in red.
+        Drag to turn it.</figcaption>
       </div>
     </div>
   </figure>
+  <p>Random relaxation ends in chains and annealing ends in open bowls with ragged edges. Meanwhile,
+  the two GA runs that failed got stuck in the same two traps seed 1 got past, since seed 2
+  never closed a cage and seed 3 closed one but could not separate its last touching pentagons.</p>
+
+  <h3 id="h-r4">4. The energy model holds up, and its errors favor the wrong structures</h3>
+  <p>Since all of the searches above trust the 1992 tight-binding model, I checked it by scoring the
+  end structures of all three searches in GFN2-xTB and the cages in DFT as well. C₆₀ stays the
+  lowest structure in all three models, with the cages in the same order. Near C₆₀ the 1992
+  model is good (bonds within 0.005 Å and vibrations off by 5.7 % on average, Figure 5), while
+  far from C₆₀ it is too kind, running 11–12 % low on defective cages and about 0.3 eV per edge
+  atom low on open sheets. Both errors make wrong structures look better than they are, so the
+  genetic algorithm's success is not an artifact of the model.</p>
+  <a class="lead-on" href="model/">
+    <span class="lo-k">Next page: the model study</span>
+    <span class="lo-t">How good is the energy model?</span>
+    <span class="lo-p">Three models side by side, C₂₀ across eight methods (each of its three shapes
+    wins with some method), and a test of whether an electronic temperature helps the search.</span>
+    <span class="lo-go">Read the model study →</span>
+  </a>
 
   <h2 id="s-wrong">What I got wrong first</h2>
-  <p><b>The parents must be turned independently.</b> My first GA cut both parents with the
-  same plane in their own coordinates. Children inherit their parents' coordinates, so
-  after a few generations every member was a bowl facing the same way, and gluing the top
-  of one bowl to the bottom of another gave a bowl again. After 6,000 matings its best was
-  an open sheet with 18 dangling edge atoms, 0.33 eV per atom above C₆₀. Deaven and Ho cut
-  with "a random plane passing through the center of mass of each parent". Once each
-  parent is turned on its own, two half-bowls can meet rim to rim, and the first cage
-  closed within about 100 matings.</p>
-  <p><b>Copies must not crowd out the population.</b> I first let a child replace the
-  highest member within 0.01 eV per atom of it. Copies of the best member, lower only by
-  rounding noise, then replaced the other members one by one until all four were the same
-  cluster and the search stopped. Now a child may replace only its nearest-energy twin.</p>
+  <p><b>The parents have to be turned independently.</b> My first GA cut both parents with the same
+  plane in their own coordinates. Because children inherit their parents' coordinates, after a
+  few generations every member was a bowl facing the same way, so gluing the top of one bowl to
+  the bottom of another just gave another bowl. After 6,000 matings its best was still an open
+  sheet with 18 dangling edge atoms, 0.33 eV per atom above C₆₀. Deaven and Ho cut with "a
+  random plane passing through the center of mass of each parent", and once I turned each parent
+  on its own so two half-bowls could meet rim to rim, the first cage closed in about 100
+  matings.</p>
+  <p><b>Copies cannot crowd out the population.</b> I first let a child replace the highest member
+  within 0.01 eV per atom of it, which let copies of the best member (lower only by rounding
+  noise) replace the others one by one until all four were the same cluster and the search
+  stopped. Now a child can only replace its nearest-energy twin.</p>
+  <p><b>"LDA" in PySCF is not really LDA.</b> My first LDA numbers for C₂₀ came out strange because
+  in PySCF, <code>xc = "LDA"</code> turned out to mean exchange only, with no correlation. Once
+  I reran those points with the full local functional (SVWN5), LDA put the cage lowest, just as
+  the literature says.</p>
+  <p><b>The kink I worried about did not matter.</b> I expected the energy kink at a closing gap to
+  break the line search on gapless clusters, so I wrote Fermi smearing into the model to fix it.
+  In 1,080 relaxations, though, not one line search failed (<a href="model/#h-m4">the model
+  study, Result 4</a>).</p>
 
   <h2 id="s-checks">How each step was checked</h2>
-  <p>Each step had to pass a check before the next one started. Two checks failed, and
-  those failures are results.</p>
-  <div class="table-wrap"><table>
+  <p>I checked each step before starting the next, and the checks that failed turned into results of
+  their own.</p>
+  <div class="table-wrap" id="tbl-checks"><table>
     <thead><tr><th>Step</th><th>Check</th><th>Outcome</th></tr></thead>
     <tbody>
       <tr><td>1. Energy</td><td>Diamond and graphite bond lengths within 0.01 Å; graphite below diamond; energy unchanged by rotation</td><td class="pass">pass</td></tr>
@@ -323,30 +583,52 @@
       <tr><td>4. Multistart</td><td>The best structure stays the same when the number of starts doubles</td><td class="fail">fail above about 11 atoms</td></tr>
       <tr><td>5. Annealing</td><td>Finds the C₂₀ bowl at lower cost than multistart</td><td class="fail">fail: ends in the ring</td></tr>
       <tr><td>6. Genetic algorithm</td><td>Finds C₆₀ from random atoms in some runs</td><td class="pass">pass, 3 of 5</td></tr>
+      <tr><td>7. Equal cost</td><td>All three searches counted in the same unit, energy and force calls</td><td>done: only the GA closes the cage</td></tr>
+      <tr><td>9. Energy model</td><td>Is C₆₀ lowest in two better models? Do the vibrations match experiment?</td><td class="pass">yes in all three models; 5.7 % (<a href="model/#s-checks">details</a>)</td></tr>
+      <tr><td>Page</td><td>The page's JavaScript model matches the Python one</td><td class="pass">pass: C₆₀ −6.857495 eV per atom; nine structures to 0.001 eV</td></tr>
     </tbody>
   </table></div>
 
   <h2 id="s-limits">Limits</h2>
   <ul>
-    <li>All energies are the tight-binding model's. For C₂₀ the order of the isomers is
-    known to depend on the method, so the C₂₀ results are claims about this model.</li>
-    <li>Five GA runs give a rough rate: 3 of 5 is consistent with a true rate anywhere from
-    about 15 % to 95 % (95 % interval).</li>
-    <li>Zero successes in 18 anneals only says the rate is probably below about 15 % per run.
-    I tried one cooling recipe (linear from 4,000 K) and skipped the 300,000-step schedule.</li>
-    <li>The cut-and-splice demo shows the child before relaxation; the relaxation needs the
-    tight-binding model, which runs in Python, not in the page.</li>
+    <li>I ran all of the searches in the 1992 tight-binding model only. <a href="model/">The model
+    study</a> shows how far off it is and lists the two check runs I stopped for time.</li>
+    <li>With five GA runs the rate is rough, since 3 of 5 fits a true rate anywhere from about 15 % to
+    95 % (95 % interval).</li>
+    <li>Zero successes in 18 long anneals only means the rate is probably below about 15 % per run, and
+    I only tried one cooling recipe (linear from 4,000 K) and skipped the 300,000-step schedule.</li>
+    <li>The cut-and-splice demo shows the child before relaxation, since relaxing it needs forces that
+    the page does not compute.</li>
   </ul>
 
   <h2 id="s-code">Code and papers</h2>
   <ul>
-    <li>Code, with a plan and a results file for every step:
+    <li>All code, with a plan and a results file for every step, is in
     <a href="https://github.com/makotoyzc/COMP2026/tree/main/agentic/08_Optimization_and_the_CC/Fullerene_GA">Fullerene_GA</a>.
-    Everything is Python with NumPy and SciPy; the 3D views on this page are plain JavaScript.</li>
+    The searches use Python with NumPy and SciPy, the model check uses tblite and PySCF, and the
+    3D views and live tight-binding model on this page are plain JavaScript.</li>
     <li>D. M. Deaven and K. M. Ho, "Molecular geometry optimization with a genetic algorithm",
     <a href="https://doi.org/10.1103/PhysRevLett.75.288">Phys. Rev. Lett. 75, 288 (1995)</a>.</li>
     <li>C. H. Xu, C. Z. Wang, C. T. Chan and K. M. Ho, "A transferable tight-binding potential
     for carbon", <a href="https://doi.org/10.1088/0953-8984/4/28/006">J. Phys.: Condens. Matter 4, 6047 (1992)</a>.</li>
+    <li>H. W. Kroto, J. R. Heath, S. C. O'Brien, R. F. Curl and R. E. Smalley, "C₆₀:
+    Buckminsterfullerene", <a href="https://doi.org/10.1038/318162a0">Nature 318, 162 (1985)</a>.</li>
+    <li>W. Krätschmer, L. D. Lamb, K. Fostiropoulos and D. R. Huffman, "Solid C₆₀: a new form of
+    carbon", <a href="https://doi.org/10.1038/347354a0">Nature 347, 354 (1990)</a>.</li>
+    <li>H. W. Kroto, "The stability of the fullerenes Cₙ", <a href="https://doi.org/10.1038/329529a0">Nature 329, 529 (1987)</a>.</li>
+    <li>A. F. Hebard et al., "Superconductivity at 18 K in potassium-doped C₆₀",
+    <a href="https://doi.org/10.1038/350600a0">Nature 350, 600 (1991)</a>.</li>
+    <li>D. S. Bethune et al., Raman and infrared spectra of C₆₀ films (1991): the measured
+    frequencies in Figure 5.</li>
+    <li>C. Bannwarth, S. Ehlert and S. Grimme, "GFN2-xTB",
+    <a href="https://doi.org/10.1021/acs.jctc.8b01176">J. Chem. Theory Comput. 15, 1652 (2019)</a>.</li>
+    <li>J. P. Perdew, K. Burke and M. Ernzerhof, "Generalized gradient approximation made simple",
+    <a href="https://doi.org/10.1103/PhysRevLett.77.3865">Phys. Rev. Lett. 77, 3865 (1996)</a>.</li>
+    <li>Q. Sun et al., "Recent developments in the PySCF program package",
+    <a href="https://doi.org/10.1063/5.0006074">J. Chem. Phys. 153, 024109 (2020)</a>.</li>
+    <li>C₂₀ in many methods: An et al., <a href="https://digitalcommons.unl.edu/chemzeng/20">UNL
+    Chemistry faculty series</a>; J. C. Grossman, L. Mitas and K. Raghavachari,
+    <a href="https://arxiv.org/abs/chem-ph/9409001">arXiv:chem-ph/9409001</a>.</li>
   </ul>
 </main>
 <footer class="site-foot">
@@ -354,6 +636,7 @@
   <a href="../">All projects</a>.
 </footer>
 <script type="module" src="fullerene.js"></script>
+<script type="module" src="physics.js"></script>
 <script type="module" src="../assets/outline.js"></script>
 </body>
 </html>

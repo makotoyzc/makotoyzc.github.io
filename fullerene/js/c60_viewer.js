@@ -3,19 +3,25 @@ const bondKey = (a, b) => `${Math.min(a, b)}:${Math.max(a, b)}`;
 const C0 = [0x1f, 0x77, 0xb4];
 const hexRGB = (hex) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 
-function prepareFrame({ coords_angstrom: coords, bonds, pentagons, colors }) {
-  const pentagonEdges = new Set();
-  for (const ring of pentagons) {
+// Optional per frame (added for the rebuilt page): `sizes`, one radius factor per atom (0 hides
+// the atom); `heptagons`, rings whose edges are drawn green; `colors` may be "#rrggbb" or [r, g, b].
+function prepareFrame({ coords_angstrom: coords, bonds, pentagons, heptagons, colors, sizes }) {
+  const pentagonEdges = new Set(), heptagonEdges = new Set();
+  for (const ring of pentagons ?? []) {
     ring.forEach((a, i) => pentagonEdges.add(bondKey(a, ring[(i + 1) % ring.length])));
+  }
+  for (const ring of heptagons ?? []) {
+    ring.forEach((a, i) => heptagonEdges.add(bondKey(a, ring[(i + 1) % ring.length])));
   }
   return {
     coords,
-    colors: colors ? colors.map(hexRGB) : null,
-    bonds: bonds.map(([a, b]) => ({ a, b, pentagon: pentagonEdges.has(bondKey(a, b)) })),
+    sizes: sizes ?? null,
+    colors: colors ? colors.map((c) => (typeof c === "string" ? hexRGB(c) : c)) : null,
+    bonds: bonds.map(([a, b]) => ({ a, b, pentagon: pentagonEdges.has(bondKey(a, b)), heptagon: heptagonEdges.has(bondKey(a, b)) })),
   };
 }
 
-function drawBond(ctx, { a, b, pentagon }) {
+function drawBond(ctx, { a, b, pentagon, heptagon }) {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const length = Math.hypot(dx, dy);
@@ -24,8 +30,8 @@ function drawBond(ctx, { a, b, pentagon }) {
   // Clip the line to the atom rims so a bond does not paint over its own atoms.
   const from = a.radius / length;
   const to = b.radius / length;
-  ctx.lineWidth = pentagon ? 2.5 : 1.5;
-  ctx.strokeStyle = pentagon ? "#d62728" : "#9AA3B5";
+  ctx.lineWidth = pentagon || heptagon ? 2.5 : 1.5;
+  ctx.strokeStyle = pentagon ? "#d62728" : heptagon ? "#2ca02c" : "#9AA3B5";
   ctx.beginPath();
   ctx.moveTo(a.x + dx * from, a.y + dy * from);
   ctx.lineTo(b.x - dx * to, b.y - dy * to);
@@ -33,6 +39,7 @@ function drawBond(ctx, { a, b, pentagon }) {
 }
 
 function drawAtom(ctx, atom, clusterRadius) {
+  if (atom.radius <= 0) return;
   const fog = 0.42 * (1 - atom.z / clusterRadius) / 2;
   const rgb = (atom.color ?? C0).map(channel => Math.round(channel + (255 - channel) * fog));
   ctx.fillStyle = `rgb(${rgb.join(",")})`;
@@ -106,7 +113,7 @@ export function mountViewer(canvas, frames, { initialFrame = 0, autoRotate = tru
 
     const scale = 0.42 * Math.min(width, height) / clusterRadius;
     const atomRadius = Math.max(2, Math.min(9, 0.17 * scale));
-    const { coords, bonds, colors } = prepared[frameIndex];
+    const { coords, bonds, colors, sizes } = prepared[frameIndex];
     const atoms = coords.map(([x, y, z], i) => {
       const [rx, ry, rz] = rotation.map(row => row[0] * x + row[1] * y + row[2] * z);
       const perspective = cameraDistance / (cameraDistance - rz);
@@ -114,7 +121,7 @@ export function mountViewer(canvas, frames, { initialFrame = 0, autoRotate = tru
         x: width / 2 + rx * scale * perspective,
         y: height / 2 - ry * scale * perspective,
         z: rz,
-        radius: atomRadius * perspective,
+        radius: atomRadius * perspective * (sizes ? sizes[i] : 1),
         color: colors?.[i],
       };
     });
@@ -124,7 +131,7 @@ export function mountViewer(canvas, frames, { initialFrame = 0, autoRotate = tru
     for (const bond of bonds) {
       const a = atoms[bond.a];
       const b = atoms[bond.b];
-      items.push({ a, b, z: (a.z + b.z) / 2, pentagon: bond.pentagon });
+      items.push({ a, b, z: (a.z + b.z) / 2, pentagon: bond.pentagon, heptagon: bond.heptagon });
     }
     items.sort((a, b) => a.z - b.z);
     for (const item of items) {
@@ -217,6 +224,19 @@ export function mountViewer(canvas, frames, { initialFrame = 0, autoRotate = tru
       load(newFrames);
       checkFrame(k);
       frameIndex = k;
+      draw();
+    },
+    // move the atoms of the current frame (a vibration), keeping bonds, colors and zoom
+    setCoords(coords) {
+      if (destroyed) return;
+      prepared[frameIndex] = { ...prepared[frameIndex], coords };
+      draw();
+    },
+    // new colors or sizes for the current frame, keeping everything else
+    setLook({ colors, sizes } = {}) {
+      if (destroyed) return;
+      const f = prepared[frameIndex];
+      prepared[frameIndex] = { ...f, colors: colors ? colors.map((c) => (typeof c === "string" ? hexRGB(c) : c)) : f.colors, sizes: sizes ?? f.sizes };
       draw();
     },
     setAutoRotate(enabled) {

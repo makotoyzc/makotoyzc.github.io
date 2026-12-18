@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Numbers and questions: C₆₀ by evolution</title>
+<meta name="description" content="The C₆₀ project's setup in one table, every headline result next to what it is compared with, and short answers to the questions the page raises.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/vendor/fonts/fonts.css">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../fullerene.css">
+</head>
+<body>
+<header class="site-head">
+  <a class="home" href="../../">makotoyzc</a>
+  <nav aria-label="Projects">
+    <a href="../../rydberg/">Rydberg snapshots</a>
+    <a href="../" aria-current="true">C₆₀ by evolution</a>
+    <a href="../../qec/">Codes by RL</a>
+  </nav>
+</header>
+
+<main class="page">
+  <nav class="subnav" aria-label="The C₆₀ project">
+    <a href="../">The page</a>
+    <a href="../model/">The model study</a>
+    <a href="../equations/">Equations and glossary</a>
+    <a href="../numbers/" aria-current="page">Numbers and questions</a>
+  </nav>
+  <h1>Numbers and questions</h1>
+  <p class="lead">Here is the setup in one table, every headline result next to what it is compared against, and
+  short answers to the questions <a href="../">the C₆₀ page</a> brings up.</p>
+
+  <h2 id="setup">The setup</h2>
+  <div class="table-wrap"><table class="pairs">
+    <tbody>
+      <tr><th scope="row">Structures</th><td>C₆₀, the target; C₂₀, with its three known shapes (ring, bowl, cage); clusters of N = 10 to 24 atoms for random multistart (Step 4)</td></tr>
+      <tr><th scope="row">Random starts</th><td>N atoms placed at random in a sphere of radius 1.25 N<sup>1/3</sup> Å, no two closer than 1.2 Å</td></tr>
+      <tr><th scope="row">Energy model</th><td>tight binding for carbon by Xu, Wang, Chan and Ho (1992): four orbitals and four electrons per atom, so C₆₀ is one 240 × 240 matrix; atoms more than 2.6 Å apart do not interact. My one change: the repulsion f(x) peaks at x = 146.5 eV and then falls, so beyond x = 100 eV I continue it along a straight line. Real structures sit near x = 50 eV.</td></tr>
+      <tr><th scope="row">Relaxation</th><td>L-BFGS (SciPy), a standard downhill method that uses its recent steps to guess the curvature; it stops when every force component is below 0.001 eV/Å</td></tr>
+      <tr><th scope="row">Multistart</th><td>720 random C₆₀ starts, each relaxed (636,857 calls in all); 1,000 starts for each N = 10 to 24 (15,000 relaxations)</td></tr>
+      <tr><th scope="row">Annealing</th><td>molecular dynamics (MD) with friction and random kicks that hold a set temperature (Langevin dynamics). The temperature falls linearly from 4,000 K to 0, then L-BFGS relaxes the cluster. Time step 1 fs, friction time 200 fs. A soft spherical wall, k(r − R)² with k = 1 eV/Å² and R = 1.5 times the start radius, keeps hot atoms from flying off; it is off for the final relaxation. C₂₀: 2,000, 6,000, 20,000 and 60,000 MD steps, 36 runs each. C₆₀: 10,000, 30,000 and 100,000 steps, 18 runs each; I did not run the planned 300,000-step schedule.</td></tr>
+      <tr><th scope="row">Genetic algorithm</th><td>Deaven and Ho's settings: a population of 4; parents picked with weight e<sup>−E/T</sup>, T = 0.2 eV per atom; cut and splice, with each parent turned to its own random orientation; every child relaxed. A child within 0.01 eV per atom of a member counts as a copy and may replace only that nearest twin, if it is lower. No mutation. At most 6,000 matings; success means within 0.001 eV per atom of C₆₀. 5 runs (seeds 1 to 5), 18 matings at once.</td></tr>
+      <tr><th scope="row">Cost unit</th><td>one energy and force call: one diagonalization, 5.6 ms for C₆₀ (2 threads). Every MD step and every call inside a relaxation counts, for every method.</td></tr>
+      <tr><th scope="row">Model check: near C₆₀</th><td>the Hessian (second derivatives of the energy) by central differences of the forces, step 10⁻⁴ Å, against the 14 measured IR and Raman lines; bond lengths against gas-phase electron diffraction</td></tr>
+      <tr><th scope="row">Model check: better methods</th><td>nine structures (three C₂₀, six C₆₀). GFN2-xTB, a modern tight binding fitted to many molecules (tblite 0.8.0), relaxes each from my geometry. DFT (density functional theory) with PySCF: C₂₀ relaxed in PBE/def2-SVP, energies in the larger def2-TZVP basis with five functionals (LDA, PBE, r2SCAN, B3LYP, PBE0); C₆₀ energies in PBE/def2-SVP at my geometries.</td></tr>
+      <tr><th scope="row">Electronic temperature</th><td>Fermi smearing at kT = 0, 0.1 and 0.3 eV on the same 360 random C₆₀ starts; each run at kT > 0 is finished at kT = 0, so every final energy is the plain model's</td></tr>
+      <tr><th scope="row">Hardware</th><td>a laptop: 18 CPU cores, run as 18 single-threaded processes. No GPU: NumPy has no GPU path, Apple's GPU has no 64-bit eigensolver, and each call is only one small 240 × 240 diagonalization.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="results">Results</h2>
+  <div class="table-wrap wide"><table>
+    <thead><tr><th>Where</th><th>Result</th><th>Compared with</th></tr></thead>
+    <tbody>
+      <tr><td>The GA run (<a href="../#fig-ga">Figure 1</a>)</td><td>seed 1 reaches C₆₀ at mating 4,536: 385,836 calls, 124 s on 18 cores; 12 pentagons, 20 hexagons</td><td>Deaven and Ho: roughly 5,000 matings; random multistart: 636,857 calls, never closer than 0.76 eV per atom</td></tr>
+      <tr><td>Energy per atom (<a href="../#fig-edges">Figure 2</a>)</td><td>open sheet (GA seed 2): its 40 three-bonded atoms average −7.256 eV, its 20 edge atoms −4.98 eV; the sheet is 21.6 eV above C₆₀</td><td>a flat graphite sheet: −7.256 eV per atom; a C₆₀ atom: −6.857 eV, 0.399 above graphite</td></tr>
+      <tr><td>Euler's 12 pentagons (<a href="../#fig-euler">Figure 3</a>)</td><td>each closed cage shown gives V − E + F = 2 and pentagons − heptagons = 12; C₆₀: 60 − 90 + 32 = 2; GA mating 496: 15 pentagons, 14 hexagons, 3 heptagons</td><td>the open sheet of GA seed 2: 6 pentagons, 8 hexagons, 7 heptagons and 20 edge atoms; with an edge, nothing forces 12</td></tr>
+      <tr><td>Energy levels (<a href="../#fig-tb">Figure 4</a>)</td><td>gap 1.615 eV; highest filled level five-fold (h<sub>u</sub>), lowest empty three-fold (t<sub>1u</sub>), then t<sub>1g</sub>; the levels next to the gap are 95–98 % p orbitals along the radius; bonds 1.396 and 1.458 Å</td><td>Hückel theory and experiment: the same order; electron diffraction: 1.401 and 1.458 Å; the Python model: C₆₀ at −6.857495 eV per atom in both, and all nine test structures agree to 0.001 eV</td></tr>
+      <tr><td>Vibrations (<a href="../#fig-vib">Figure 5</a>)</td><td>174 vibrations in 46 frequencies, with the symmetry labels group theory predicts; the 14 measurable ones are off by 5.7 % on average</td><td>IR and Raman experiment: bond stretches 5–10 % too stiff (Ag(2): 1607 against 1470 cm⁻¹), the cage squash 10–13 % too soft (Hg(1): 237 against 273 cm⁻¹)</td></tr>
+      <tr><td>Relaxing random starts (<a href="../#fig-relax">Figure 6</a>)</td><td>0 of 720 C₆₀ starts within 0.01 eV per atom; the best stops 0.760 above (3 pentagons, 4 hexagons, 30 two-bonded atoms); 885 calls per start</td><td>C₆₀ shaken by 0.1 Å comes back, by 0.3 Å lands 0.152 eV per atom higher; C₂₀: 0 of 1,000 starts reach the bowl, the cage or the ring</td></tr>
+      <tr><td>Annealing (<a href="../#fig-anneal">Figure 8</a>)</td><td>C₂₀: 0 of 144 runs reach the bowl; at 60,000 steps 20 of 36 end in the ring, 0.163 eV per atom above the bowl. C₆₀: 0 of 54 runs close a cage; the best ends 0.383 above.</td><td>C₆₀ medians 0.777, 0.651, 0.524 at 10,000, 30,000, 100,000 steps; multistart's best 0.760</td></tr>
+      <tr><td>Equal cost (<a href="../#fig-compare">Figure 10</a>)</td><td>3 of 5 GA runs find C₆₀ (seeds 1, 4, 5), 6.75 million calls in all; each run passes the best anneal at 86,000 to 1.6 million calls (median 456,000)</td><td>annealing: 0 in 2.58 million calls; multistart: 0 in 636,857; level up to about 100,000 calls (GA 0.27–0.78, single anneals 0.38–0.76, multistart 0.79)</td></tr>
+      <tr><td>What each search ends with (<a href="../#fig-ends">Figure 11</a>)</td><td>GA seeds 1, 4, 5: C₆₀; seed 3: a closed cage with 3 pairs of touching pentagons, 0.0355 above; seed 2: an open sheet, 0.360 above</td><td>best anneal: an open bowl with 18 edge atoms, 0.383 above; best random relaxation: 0.760 above, 30 two-bonded atoms</td></tr>
+      <tr><td>Three models (<a href="../model/#fig-iso">model study, Figure 1</a>)</td><td>C₆₀ Ih is the lowest structure in TB, GFN2-xTB and PBE; Stone–Wales defect +1.41 eV (TB), +1.61 (GFN2-xTB), +1.59 (PBE); GA seed 3 +2.13, +2.41, +2.37</td><td>TB is 11–12 % low on the defect cages (against the mean of GFN2-xTB and PBE) and 4.5–6.5 eV too kind to the open structures, about 0.3 eV per edge atom; DFT on the three open structures was stopped</td></tr>
+      <tr><td>C₂₀ in DFT (<a href="../model/#fig-c20">model study, Figure 2</a>)</td><td>each shape is lowest with some functional (def2-TZVP): LDA the cage; PBE, r2SCAN and PBE0 the bowl; B3LYP the ring</td><td>my TB: bowl first, ring 3.3 eV above it; def2-SVP flips PBE to the cage (ring +0.84, bowl +0.26 eV); a stability test of the B3LYP and PBE0 runs was stopped after 10 min</td></tr>
+      <tr><td>Electronic temperature (<a href="../model/#fig-smear">model study, Figure 3</a>)</td><td>0 line-search failures in 1,080 runs, though 47 % of starts had no gap; kT = 0.3 eV ends lower in 227 of 360, by 0.026 eV per atom at the median, for 29 % more calls</td><td>kT = 0.1 eV changes nothing: lower in 185, higher in 170 (p = 0.46); 0.72–0.96 eV per atom still left to C₆₀</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="questions">Questions</h2>
+  <dl class="qa">
+    <dt>Why not just relax random starts?</dt>
+    <dd>Relaxation follows the forces downhill into the nearest valley, and C₆₀'s valley is narrow.
+  Shaking it by 0.3 Å, a fifth of a bond length, already drops C₆₀ into a defective cage 0.152
+  eV per atom higher. Out of 720 random starts, none came within 0.01 eV per atom and the best
+  stopped 0.760 above (<a href="../#fig-relax">Figure 6</a>).</dd>
+    <dt>Why count energy and force calls, not matings or seconds?</dt>
+    <dd>There are two reasons. One is that a mating has no fixed cost, since relaxing a child averaged
+  84 calls in seed 1 and 478 in seed 2. The other is that seconds depend on the computer and how
+  many calls run at once, while calls are the shared expensive step
+  (<a href="../#fig-compare">Figure 10</a>).</dd>
+    <dt>Why did two GA runs fail?</dt>
+    <dd>They got caught in the two traps that seed 1 passed through. Seed 3 closed a cage with 12
+  pentagons and 20 hexagons, except 3 pairs of pentagons still share an edge, and fixing one
+  needs a child that changes a few bonds in exactly the right spot. Seed 2 never closed a cage.
+  I stopped every run at 6,000 matings and did not try longer runs or mutation on these two
+  (<a href="../#fig-ends">Figure 11</a>).</dd>
+    <dt>Why does slow annealing end in the C₂₀ ring?</dt>
+    <dd>I did not test this, but a likely reason is that annealing ends in whatever is most stable at
+  the temperature where the cluster freezes, not at 0 K. A floppy ring can wiggle in more ways
+  than a bowl (more vibrational entropy), which while hot can outweigh its 0.163 eV per atom
+  cost. Once it cools, turning a ring into a bowl means forming many bonds at once, and that
+  does not happen in picoseconds (<a href="../#fig-anneal">Figure 8</a>).</dd>
+    <dt>Is the GA's success an artifact of the 1992 model?</dt>
+    <dd>No, because C₆₀ Ih is the lowest structure in all three models and the cages stay in the same
+  order. My model is too soft on cage defects and on dangling edges, which makes wrong
+  structures look better, so a better model would make C₆₀ stand out even more
+  (<a href="../model/#fig-iso">model study, Figure 1</a>).</dd>
+    <dt>Why not run the whole search in DFT?</dt>
+    <dd>DFT is a more accurate quantum method, but it is far slower. One PBE/def2-SVP energy of C₆₀
+  without forces took 77 s on 18 threads, so seed 1's 386,000 calls would take about a year of
+  energies alone. In my model they take 36 min at 5.6 ms each, and about 5 h in GFN2-xTB.</dd>
+    <dt>Why does C₂₀ have no settled answer?</dt>
+    <dd>Its three shapes sit close in energy, so the order depends on the approximation. In DFT, the
+  functional is the approximate rule for how electrons interact and the basis is the set of
+  functions used to build the orbitals. Each of the three shapes wins with some functional, and
+  the smaller basis flips PBE from the bowl to the cage. Published work splits the same way, so
+  I read the C₂₀ results as what this model says (<a href="../model/#fig-c20">model study,
+  Figure 2</a>).</dd>
+    <dt>Would Fermi smearing help?</dt>
+    <dd>Smearing gives the electrons a small temperature kT so levels near the gap are partly filled,
+  removing the energy kink where the gap closes. That kink never caused a failure even with half
+  the starts gapless, and kT = 0.3 eV gains only 0.026 eV per atom for 29 % more calls, so the
+  search needs crossover rather than smearing (<a href="../model/#fig-smear">model study, Figure
+  3</a>).</dd>
+    <dt>Why not the GPU?</dt>
+    <dd>Each call is just one small 240 × 240 diagonalization. Besides, NumPy has no GPU path and
+  Apple's GPU has no 64-bit eigensolver, so I got all the speed by running 18 independent calls
+  at once, one per core.</dd>
+    <dt>What would I do next?</dt>
+    <dd>The cheapest option is to re-rank each search's final candidates in GFN2-xTB, which took 17 s in
+  parallel for all nine structures here. If the search itself needs a better model, GFN2-xTB
+  costs 8 times more per call, so one GA run would take hours instead of minutes. What I still
+  have not done is Deaven and Ho's C₂₀ test with mutation, the 300,000-step anneal, and DFT on
+  the three open C₆₀ structures.</dd>
+  </dl>
+  <a class="lead-on" href="../">
+    <span class="lo-k">The end of the reading path</span>
+    <span class="lo-t">Back to the C₆₀ page</span>
+    <span class="lo-p">The searches, the physics and the live figures.</span>
+    <span class="lo-go">← Back to the page</span>
+  </a>
+</main>
+
+<footer class="site-foot">
+  Course: <a href="https://github.com/jimhalverson/COMP2026">PHYS 7321, Jim Halverson</a>.
+  <a href="../../">All projects</a>.
+</footer>
+</body>
+</html>

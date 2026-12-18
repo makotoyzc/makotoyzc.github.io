@@ -21,10 +21,10 @@
 
 <main class="page">
   <h1>Three computations with an answer key</h1>
-  <p class="lead">Portfolio for PHYS 7321 Computational Physics, Northeastern University,
-  Fall 2026. A transformer, a genetic algorithm and a reinforcement-learning agent, each
-  pointed at a physics problem whose right answer I can also get another way. So every
-  claim on these pages comes with a check.</p>
+  <p class="lead">This is my portfolio for PHYS 7321 Computational Physics at Northeastern University, Fall 2026.
+  It covers a transformer, a genetic algorithm and a reinforcement-learning agent, each pointed
+  at a physics problem whose right answer I can also get another way, so every claim on these
+  pages comes with a check.</p>
 
   <figure class="wide stream" id="hero">
     <canvas id="stream" aria-label="Rows of atoms: each row is one generated photo of a 15-atom Rydberg chain; violet atoms are excited."></canvas>
@@ -32,11 +32,11 @@
       <span>Detuning <b id="d-now">Δ = 0.00</b>, <span id="phase-now">disordered</span></span>
       <button id="play" type="button" aria-pressed="true">Pause</button>
     </div>
-    <figcaption><b>Live.</b> The transformer from the first project, running in this
-    page, draws photos of a 15-atom Rydberg chain while the laser detuning Δ sweeps
-    from −1 to 3. Each row is one photo; violet atoms are excited. Watch the rows go
-    from scattered to the locked pattern 1010…101 as the chain crosses a quantum phase
-    transition. Between Δ = 0.35 and 0.95 the model was trained on no photos at all.</figcaption>
+    <figcaption><b>Live.</b> Running in this page, the transformer from the first project draws photos of a
+    15-atom Rydberg chain while the laser detuning Δ sweeps from −1 to 3. Each row is one photo
+    with violet for excited atoms, and you can watch the rows go from scattered to the locked
+    pattern 1010…101 as the chain crosses a quantum phase transition. Between Δ = 0.35 and 0.95,
+    the model was trained on no photos at all.</figcaption>
   </figure>
 
   <ol class="projects wide" aria-label="Projects">
@@ -56,26 +56,28 @@
       <a href="fullerene/" tabindex="-1" aria-hidden="true"><img src="assets/img/thumb_c60.png" alt="" loading="lazy"></a>
       <div>
         <h2><a href="fullerene/">Evolving 60 random carbon atoms into C₆₀</a></h2>
-        <p>A genetic algorithm with cut-and-splice crossover, on a tight-binding model
-        of carbon, folds a random cloud of atoms into the buckyball. Relaxing random
-        starts and slow annealing, given the same budget, never get there. A reproduction
-        of Deaven and Ho (1995).</p>
-        <p class="method">Optimization, week 8. Tight binding, genetic algorithm,
-        simulated annealing.</p>
+        <p>On a tight-binding model of carbon, a genetic algorithm with cut-and-splice crossover folds a
+        random cloud of atoms into the buckyball, whereas relaxing random starts and slow
+        annealing never get there on the same budget. It reproduces Deaven and Ho (1995) and
+        then checks the 1992 energy model: C₆₀ is also the lowest structure in GFN2-xTB and in
+        DFT.</p>
+        <p class="method">Optimization, week 8. Tight binding, genetic algorithm and simulated annealing. The energy model
+        runs live in the page, and the <a href="fullerene/model/">model study</a> has its own
+        page.</p>
       </div>
     </li>
     <li class="project">
       <a href="qec/" tabindex="-1" aria-hidden="true"><img src="assets/img/thumb_qec.png" alt="" loading="lazy"></a>
       <div>
         <h2><a href="qec/">Can reinforcement learning discover quantum codes?</a></h2>
-        <p>An agent builds encoding circuits one gate at a time and finds the 5-qubit
-        perfect code. With every small code listed by brute force as the answer key,
-        the honest result is that plain simulated annealing finds it in half as many
-        tries as the agent's first hit, and 100 times fewer than the agent needs to
-        learn it. One network trained for every noise level learns a single robust
-        code instead of switching.</p>
-        <p class="method">Reinforcement learning, week 12. Stabilizer codes,
-        Knill–Laflamme conditions, policy gradient.</p>
+        <p>An agent builds encoding circuits one gate at a time and finds the 5-qubit perfect code with the
+        shortest circuit. Once I listed every small code by brute force as the answer key, the
+        honest result turned out to be that plain simulated annealing finds it in half as many
+        tries as the agent's first hit, and 112 times fewer than the agent needs to learn it. In
+        addition, the trained agent memorizes one route, and one network trained for every noise
+        level learns a single robust code instead of switching.</p>
+        <p class="method">Reinforcement learning, week 12. Stabilizer codes, Knill–Laflamme conditions and policy
+        gradient. New to qubits? Start with the <a href="qec/primer/">primer</a>.</p>
       </div>
     </li>
   </ol>

@@ -32,3 +32,48 @@ select { font: 400 0.9375rem/1.2 var(--sans); color: var(--ink); background: var
 
 .plot { min-height: 220px; }
 td.yes { color: #1E6B2E; font-weight: 600; } td.no { color: #A3261B; font-weight: 600; }
+
+/* ---------- added for the rebuilt page (physics figures, model study) ---------- */
+.ok { color: #1E6B2E; font-weight: 600; }
+.bad { color: #A3261B; font-weight: 600; }
+.panel > .choices { margin-bottom: 0.9rem; }
+.answers td:first-child { width: 22%; font-weight: 600; }
+.answers td:last-child { width: 12%; white-space: nowrap; }
+code { font: 400 0.9em/1 ui-monospace, "SF Mono", Menlo, monospace; background: #F1F3F6; padding: 0.05em 0.3em; border-radius: 3px; }
+
+/* legend markers used by the model-study charts */
+.key .k-sqr::before { width: 0.6em; height: 0.6em; border: 0; border-radius: 0; background: currentColor; }
+.key .k-dia::before { width: 0.55em; height: 0.55em; border: 0; border-radius: 0; background: currentColor; transform: rotate(45deg); }
+.key .k-ring::before { width: 0.75em; height: 0.75em; border: 1.5px solid currentColor; border-radius: 50%; background: transparent; }
+.key .k-off { color: #9AA3B5; }
+
+/* Figure 2: color scale for the per-atom energy */
+.escale { display: flex; align-items: center; gap: 0.5rem; font: 400 0.8125rem/1 var(--sans); color: var(--ink-soft); max-width: 24rem; }
+.escale i { flex: 1; height: 0.65rem; border-radius: 2px; }
+
+/* Figure 3: Euler's count */
+.tally { font: 400 1.125rem/1.6 var(--sans); font-variant-numeric: tabular-nums lining-nums; border-left: 3px solid var(--rule); padding: 0.25rem 0 0.25rem 0.9rem; }
+.tally .t-lab { display: inline-block; width: 3.6em; font-size: 0.8125rem; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* Figure 4: the tight-binding model, three columns on a laptop */
+.tb-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(13rem, 16rem) minmax(0, 1.15fr); gap: 1rem 1.5rem; align-items: start; }
+.tb-cage { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+.tb-wrap .side { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+#tb-levels { display: block; width: 100%; height: auto; user-select: none; }
+#tb-levels .lv { cursor: pointer; outline: none; }
+#tb-levels .lv:hover rect:first-child, #tb-levels .lv:focus-visible rect:first-child { fill: rgba(91, 52, 214, 0.08); }
+@media (max-width: 62rem) { .tb-wrap { grid-template-columns: minmax(0, 1fr) minmax(12rem, 15rem); } .tb-wrap .side { grid-column: 1 / -1; } }
+@media (max-width: 40rem) { .tb-wrap { grid-template-columns: 1fr; } .tb-lv { max-width: 17rem; margin: 0 auto; width: 100%; } }
+#fig-tb .controls label { white-space: nowrap; }
+
+/* a card that leads on to the next page of the project (the C₆₀ pages read as a path:
+   the page → the model study → equations → numbers) */
+.lead-on { display: grid; gap: 0.2rem; margin: 1.5rem 0 2rem; padding: 1rem 1.25rem 1.1rem; border: 1px solid var(--rule); border-left: 4px solid var(--c2); border-radius: 6px; background: var(--panel); text-decoration: none; color: var(--ink); font-family: var(--sans); max-width: 46rem; }
+.lead-on:hover { background: #F6F8F6; border-color: #B8C0CE; border-left-color: var(--c2); }
+.lead-on .lo-k { font-size: 0.8125rem; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.05em; }
+.lead-on .lo-t { font: 600 1.375rem/1.25 var(--serif); }
+.lead-on .lo-p { font-size: 0.9375rem; line-height: 1.45; color: var(--ink-soft); }
+.lead-on .lo-go { font-weight: 600; color: #1E6B2E; margin-top: 0.25rem; }
+.landscape svg { min-width: 40rem; }
+#fig-vib .controls .pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; max-width: 100%; min-width: 0; }
+#vib-pick { max-width: 100%; min-width: 0; }

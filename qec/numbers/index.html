@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Numbers and questions: codes by reinforcement learning</title>
+<meta name="description" content="The quantum-codes project's setup in one table, every headline result next to what it is compared with, and short answers to the questions the page raises.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/vendor/fonts/fonts.css">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<header class="site-head">
+  <a class="home" href="../../">makotoyzc</a>
+  <nav aria-label="Projects">
+    <a href="../../rydberg/">Rydberg snapshots</a>
+    <a href="../../fullerene/">C₆₀ by evolution</a>
+    <a href="../" aria-current="true">Codes by RL</a>
+  </nav>
+</header>
+
+<main class="page">
+  <nav class="subnav" aria-label="The quantum-codes project">
+    <a href="../">The page</a>
+    <a href="../primer/">The primer</a>
+    <a href="../equations/">Equations and glossary</a>
+    <a href="../numbers/" aria-current="page">Numbers and questions</a>
+  </nav>
+  <h1>Numbers and questions</h1>
+  <p class="lead">Here is the setup in one table, every headline result next to what it is compared against, and
+  short answers to the questions <a href="../">the quantum-codes page</a> raises.</p>
+
+  <h2 id="setup">The setup</h2>
+  <div class="table-wrap"><table class="pairs">
+    <tbody>
+      <tr><th scope="row">Codes</th><td>one logical qubit on n = 3 to 7 physical qubits, built from the "do nothing" code (stabilizers Z₂ … Zₙ) by H, S and CNOT gates</td></tr>
+      <tr><th scope="row">Answer key</th><td>every code by breadth-first search: 315, 11,475 and 782,595 at n = 3, 4, 5 (the known formula), each with its K and shortest encoder</td></tr>
+      <tr><th scope="row">Score</th><td>K, the probability-weighted count of bad error pairs among the identity and 3n single-qubit errors; K = 0 means distance ≥ 3</td></tr>
+      <tr><th scope="row">Noise</th><td>p = 0.05 per qubit unless stated; bias η = p<sub>Z</sub>/(p<sub>X</sub> + p<sub>Y</sub>), depolarizing η = 0.5</td></tr>
+      <tr><th scope="row">Agent</th><td>one network, 41 inputs, two layers of 128, a policy head (31 moves at n = 5) and a value head; 26,016 numbers</td></tr>
+      <tr><th scope="row">Training</th><td>actor-critic, 256 games per update, Adam 5 × 10⁻⁴, entropy bonus 0.01, T<sub>max</sub> = 20 gates at n = 5; reward = drop in K/K₀ − 0.001 per gate + 1 at K = 0</td></tr>
+      <tr><th scope="row">Noise-aware agent</th><td>n = 4, inputs log η and log p added; trained on 7 η × p ∈ {0.01, 0.05, 0.1}, tested on 29 η × 4 p; 6 networks × 15 min, 79–90 million evaluations each</td></tr>
+      <tr><th scope="row">Annealing</th><td>a list of T<sub>max</sub> gates, one gate changed per step, Metropolis rule, temperature 0.3 → 0.001; 10 seeds</td></tr>
+      <tr><th scope="row">Cost unit</th><td>one gate applied and scored = one evaluation, for every method, training games included</td></tr>
+      <tr><th scope="row">Hardware</th><td>a laptop: 18 CPU cores; the GPU was slower for this small network (8.9 ms against 5.1 ms per batch)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="results">Results</h2>
+  <div class="table-wrap wide"><table>
+    <thead><tr><th>Where</th><th>Result</th><th>Compared with</th></tr></thead>
+    <tbody>
+      <tr><td>The agent's code against noise (<a href="../#fig-protect">Figure 1</a>)</td><td>stored qubit fails 9.8 × 10⁻⁴ per round at p = 1 %, 0.022 at p = 5 %</td><td>a bare qubit: 0.01 and 0.05; break-even at p ≈ 0.138</td></tr>
+      <tr><td>Answer key, n = 5 (<a href="../#fig-key">Figure 5</a>)</td><td>2,592 perfect codes (0.33 %), all 10–12 gates from the start</td><td>782,595 codes in all</td></tr>
+      <tr><td>Agent, n = 5 (<a href="../#fig-learn">Figure 7</a>)</td><td>3 of 3 seeds learn a perfect code with a 10-gate circuit, distance 3</td><td>the shortest encoder in the answer key: 10 gates; without the +1 bonus, stuck at K/K₀ = 0.021</td></tr>
+      <tr><td>Forced detours (<a href="../#fig-policy">Figure 6</a>)</td><td>recovers from 2–3 of the 8 first moves that change the code; 65–69 % after two forced moves</td><td>22 of 22 moves that leave the code alone</td></tr>
+      <tr><td>Cost, one noise model (<a href="../#fig-vs">Figure 8</a>)</td><td>agent: first perfect game after 62,586 evaluations, reliable after 3.2 million (median)</td><td>annealing 28,690, random circuits 40,600</td></tr>
+      <tr><td>Noise-aware agent (<a href="../#fig-noise">Figure 9</a>)</td><td>4 of 6 networks learn one code class (0, 0, 2, 4, 0) for all noise; within 10 % of the best at 7 of 12 trained and 92 of 104 untrained points</td><td>the best class differs below η ≈ 0.0025, 0.012, 0.024 at p = 0.01, 0.05, 0.1, and is up to 1.92 times better there</td></tr>
+      <tr><td>Train once or search each time (<a href="../#fig-cost">Figure 10</a>)</td><td>training 79–90 million evaluations, then at most 14 per noise model</td><td>annealing found the exact best code at all 29 noise levels for medians that add up to 76,160 evaluations; break-even ≈ 33,000 noise models</td></tr>
+      <tr><td>6 and 7 qubits, on a line (<a href="../#fig-past">Figure 11</a>)</td><td>59 of 59 codes found have K = 0 and distance 3; RL learned after 2.2–2.6 million evaluations at every size</td><td>annealing medians 223,152, 502,296, 578,988 at n = 5, 6, 7</td></tr>
+      <tr><td>What was found (<a href="../#fig-found">Figure 12</a>)</td><td>39 of 46 codes at n = 6, 7 are the 5-qubit code plus idle qubits; 7 other degenerate codes</td><td>the Steane code was never found</td></tr>
+      <tr><td>Browser code</td><td>bit engine matches the Python traces gate by gate; network logits match PyTorch to 5 × 10⁻⁵; p<sub>L</sub> is exact, from all 1,024 error patterns</td><td>the Python code; the fast mode of Figure 1 closes in on the exact 2.233 % at p = 5 %</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="questions">Questions</h2>
+  <dl class="qa">
+    <dt>Why use reinforcement learning if brute force works?</dt>
+    <dd>Brute force only works up to 5 qubits, since at 7 there are already 27 billion codes. The small
+  sizes are where I can check the agent exactly, which is the point of this project, while large
+  sizes where nobody can list the codes are where methods like this are meant to be used.</dd>
+    <dt>Is K = 0 the same as a good code?</dt>
+    <dd>It means distance at least 3, so every single error is correctable. It says nothing about using
+  qubits well (which is why padding appears at 6 and 7 qubits), about decoding, or about errors
+  during the circuit itself.</dd>
+    <dt>Why does the agent need the +1 bonus?</dt>
+    <dd>Because the last bad pairs are unlikely ones worth about 0.005 of the total reward each, the
+  agent found it safer to stop at 98 % than to explore for them. A bonus for K = 0 makes
+  finishing worth it (<a href="../#fig-learn">Figure 7</a>).</dd>
+    <dt>Did the agent learn how to build codes, or one circuit?</dt>
+    <dd>It learned one circuit. After I force a first move that changes the code, seed 0 finishes in
+  only 3 of 8 cases, and sampling its moves does not help because it is nearly certain of each
+  one (<a href="../#fig-policy">Figure 6</a>).</dd>
+    <dt>How can the comparison with annealing be fair?</dt>
+    <dd>I charged every method per gate applied and scored, including the agent's training games.
+  Annealing has no network and starts from scratch each time, yet it still wins for a single
+  noise model (<a href="../#fig-vs">Figure 8</a>).</dd>
+    <dt>Why does the noise-aware network not switch codes?</dt>
+    <dd>Its usual code class is best almost everywhere, while the class that wins under strongly X-heavy
+  noise is 10 times rarer (48 codes against 480). Giving it far more X-heavy training did not
+  change that (<a href="../#fig-noise">Figure 9</a>).</dd>
+    <dt>Would a better RL method change the answer?</dt>
+    <dd>Possibly, since I used plain actor-critic with a small network and few seeds. Because of the
+  answer key, that is testable: any method can be scored against the same list.</dd>
+    <dt>Why was the Steane code never found?</dt>
+    <dd>Because K only asks for distance 3, the 5-qubit code with spare qubits gets that with fewer
+  gates. Finding it would take a stricter goal, such as CSS structure or using every qubit.</dd>
+    <dt>Why p = 0.05, when real qubits are near 0.001?</dt>
+    <dd>Using a high rate keeps the reward signal large. Since the last bad pairs are worth about p², at
+  0.001 the reward for finishing a code would be even smaller and make the trap of
+  <a href="../#fig-learn">Figure 7</a> worse. Figure 1 shows the found code at any p.</dd>
+    <dt>What does Figure 1 assume?</dt>
+    <dd>I assumed perfect checks and perfect gates, with errors only on the stored qubits (the
+  code-capacity model). Real hardware also has noisy checks and gates, so its break-even is much
+  lower than 0.138.</dd>
+    <dt>How does this relate to real quantum computers?</dt>
+    <dd>Real machines use larger codes, mostly the surface code that Google ran below threshold in 2024
+  (<a href="../#fig-scale">Figure 2</a>), though the ideas stay the same: checks, syndromes, a
+  decoder and a distance.</dd>
+    <dt>Why not the GPU?</dt>
+    <dd>Because the network is tiny, most of the time goes into the NumPy bit rules on the CPU. The GPU
+  turned out slower per batch, so I ran everything on the CPU cores instead.</dd>
+  </dl>
+</main>
+
+<footer class="site-foot">
+  Course: <a href="https://github.com/jimhalverson/COMP2026">PHYS 7321, Jim Halverson</a>.
+  <a href="../../">All projects</a>.
+</footer>
+</body>
+</html>

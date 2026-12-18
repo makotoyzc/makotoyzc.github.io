@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equations and glossary: codes by reinforcement learning</title>
+<meta name="description" content="Every equation behind the quantum-codes project with one line on what it does, and a plain glossary of the quantum and reinforcement-learning terms.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/vendor/fonts/fonts.css">
+<link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+<script defer src="../../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../../assets/vendor/katex/auto-render.min.js" onload="mathOn()"></script>
+<script>
+  // Typeset the $…$ math. If KaTeX itself did not load (a dropped request), fetch it once more.
+  function mathOn(retry = true) {
+    if (!window.katex) {
+      if (!retry) return;
+      const s = document.createElement("script");
+      s.src = "../../assets/vendor/katex/katex.min.js"; s.onload = () => mathOn(false);
+      return document.head.append(s);
+    }
+    renderMathInElement(document.body, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }] });
+  }
+</script>
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<header class="site-head">
+  <a class="home" href="../../">makotoyzc</a>
+  <nav aria-label="Projects">
+    <a href="../../rydberg/">Rydberg snapshots</a>
+    <a href="../../fullerene/">C₆₀ by evolution</a>
+    <a href="../" aria-current="true">Codes by RL</a>
+  </nav>
+</header>
+
+<main class="page">
+  <nav class="subnav" aria-label="The quantum-codes project">
+    <a href="../">The page</a>
+    <a href="../primer/">The primer</a>
+    <a href="../equations/" aria-current="page">Equations and glossary</a>
+    <a href="../numbers/">Numbers and questions</a>
+  </nav>
+  <h1>Equations and glossary</h1>
+  <p class="lead">Here is every equation behind <a href="../">the quantum-codes page</a>, with one line on what
+  each piece does and its words in plain terms.</p>
+
+  <h2 id="equations">Equations</h2>
+  <h3>One qubit</h3>
+  <div class="eq">
+    $$|\psi\rangle = \cos\tfrac{\theta}{2}\,|0\rangle + e^{i\varphi}\sin\tfrac{\theta}{2}\,|1\rangle$$
+    <p>Any qubit state, a point on the Bloch sphere at polar angle θ and azimuth φ. <span class="see">See <a href="../primer/#fig-qubit">the primer, Figure 1</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$X = \begin{pmatrix}0&1\\1&0\end{pmatrix},\quad Z = \begin{pmatrix}1&0\\0&-1\end{pmatrix},\quad Y = iXZ,\qquad XZ = -ZX$$
+    <p>The three Pauli errors (bit flip, phase flip, and both), each a half turn of the Bloch sphere.
+  Any error on one qubit is a combination of I, X, Y and Z. <span class="see">See
+  <a href="../primer/#fig-qubit">the primer, Figure 1</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$\rho \;\to\; (1-p)\,\rho + p_X\,X\rho X + p_Y\,Y\rho Y + p_Z\,Z\rho Z, \qquad p = p_X + p_Y + p_Z$$
+    <p>The noise on each qubit is a Pauli channel, where depolarizing noise has p<sub>X</sub> =
+  p<sub>Y</sub> = p<sub>Z</sub> = p/3. <span class="see">See <a href="../#fig-protect">Figure
+  1</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$\eta = \frac{p_Z}{p_X + p_Y}, \qquad p_X = p_Y = \frac{p}{2(1+\eta)}, \quad p_Z = \frac{p\,\eta}{1+\eta}$$
+    <p>The noise bias, where η = 0.5 is depolarizing, large η is Z-heavy, and small η is X-heavy.
+  <span class="see">See <a href="../#fig-noise">Figure 9</a>.</span></p>
+  </div>
+
+  <h3>Codes as bits</h3>
+  <div class="eq">
+    $$P = \bigotimes_{i=1}^{n} X^{x_i} Z^{z_i} \;\leftrightarrow\; (x_1 \dots x_n \mid z_1 \dots z_n), \qquad X = (1|0),\ Z = (0|1),\ Y = (1|1)$$
+    <p>Dropping signs, a Pauli string on n qubits is 2n bits, and multiplying two strings is XOR of
+  their bits. <span class="see">See <a href="../#fig-circuit">Figure 4</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$\langle a, b\rangle = \sum_{i=1}^{n} \big(x_i z'_i + z_i x'_i\big) \bmod 2$$
+    <p>The symplectic product gives 0 if the two strings commute and 1 if they anticommute, and every
+  check in the project is this one line. <span class="see">See <a href="../#fig-five">Figure
+  3</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$\mathcal{C} = \{\,|\psi\rangle : S_k|\psi\rangle = |\psi\rangle,\ k = 1,\dots,n-1\,\}$$
+    <p>A stabilizer code with one logical qubit uses n − 1 commuting Pauli strings, and the stored
+  states are the ones all of them leave alone. <span class="see">See <a href="../#h-five">the
+  5-qubit code</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$s_k(E) = \langle S_k, E\rangle, \qquad k = 1,\dots,n-1$$
+    <p>The syndrome, where check k reads −1 exactly when the error anticommutes with S<sub>k</sub>, and
+  the decoder maps each syndrome to the single-qubit error that causes it. <span class="see">See
+  <a href="../#fig-five">Figure 3</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$2^{\,n-1} \;\ge\; 1 + 3n$$
+    <p>The quantum Hamming bound for one logical qubit and one error needs a syndrome for no error and
+  each of the 3n single-qubit errors, first met at n = 5 with equality (16 = 16).
+  <span class="see">See <a href="../#fig-five">Figure 3</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$\#\{\text{codes}\} = \prod_{i=0}^{n-2} \frac{2^{2(n-i)} - 1}{2^{\,i+1} - 1}: \quad 315,\ 11{,}475,\ 782{,}595,\ 103{,}378{,}275 \ \text{ for } n = 3,\dots,6$$
+    <p>The number of codes with one logical qubit (isotropic subspaces). My brute-force answer key
+  reaches these exact counts for n = 3, 4 and 5, while the n = 6 count is the formula alone.
+  <span class="see">See <a href="../#h-key">the answer key</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$H:\ x_i \leftrightarrow z_i, \qquad S:\ z_i \mathrel{+}= x_i, \qquad \mathrm{CNOT}_{c\to t}:\ x_t \mathrel{+}= x_c,\ \ z_c \mathrel{+}= z_t \pmod 2$$
+    <p>The Clifford gates written as bit moves applied to every stabilizer at once, so a circuit is a
+  list of these. <span class="see">See <a href="../#fig-circuit">Figure 4</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$\text{canonical form} = \text{reduced row echelon form of } (S_1; \dots; S_{n-1}) \text{ over } \mathrm{GF}(2)$$
+    <p>Two lists of stabilizers give the same code exactly when their canonical forms match, which is
+  both the agent's input and the answer key's lookup key.</p>
+  </div>
+
+  <h3>When errors can be corrected</h3>
+  <div class="eq">
+    $$\langle \bar\imath\,|\,E_a^\dagger E_b\,|\,\bar\jmath\rangle = c_{ab}\,\delta_{ij}$$
+    <p>The Knill–Laflamme condition says errors $\{E_a\}$ are correctable when no pair confuses the
+  stored states $|\bar 0\rangle, |\bar 1\rangle$ or treats them differently.
+  <span class="see">See <a href="../#h-kl">the physics</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$\text{pair } (a, b) \text{ is bad} \iff \langle S_k, E_aE_b\rangle = 0 \ \text{for all } k \ \text{ and } \ E_aE_b \notin \langle S_1,\dots,S_{n-1}\rangle$$
+    <p>For a stabilizer code, the product flips no check and is not a stabilizer, which makes it a
+  logical operator so the decoder cannot tell the two errors apart. <span class="see">See
+  <a href="../#fig-five">Figure 3</a>, two errors.</span></p>
+  </div>
+  <div class="eq">
+    $$K = \sum_{\text{bad pairs } a&lt;b} w_a\, w_b, \qquad w_I = 1,\ w_X = p_X,\ w_Y = p_Y,\ w_Z = p_Z$$
+    <p>The score is my simple version of the weighted Knill–Laflamme sum in Olle et al. over the
+  identity and the 3n single-qubit errors, where K = 0 means every single-qubit error is
+  correctable. <span class="see">See <a href="../#fig-circuit">Figure 4</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$d = \min\{\,\mathrm{wt}(P) : \langle S_k, P\rangle = 0\ \forall k,\ P \notin \langle S\rangle\,\}, \qquad K = 0 \iff d \ge 3$$
+    <p>The code distance is the fewest qubits a logical operator touches, checked by trying all 4ⁿ
+  Pauli strings, and K = 0 is the same as d ≥ 3 when all p<sub>i</sub> &gt; 0.
+  <span class="see">See <a href="../#h-r5">Result 5</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$p_L(p) = \sum_{w=0}^{5} F_w \left(\tfrac{p}{3}\right)^{w} (1-p)^{5-w}, \qquad F = (0, 0, 90, 210, 270, 198)$$
+    <p>The chance per round that the agent's code fails under depolarizing noise across all 4⁵ = 1,024
+  error patterns, where F<sub>w</sub> of the patterns with w errors fool the decoder. It is 9.8
+  × 10⁻⁴ at p = 1 % and beats a bare qubit below p ≈ 0.138. <span class="see">See
+  <a href="../#fig-protect">Figure 1</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$\varepsilon_d \approx 0.1\left(\frac{p}{p_\text{th}}\right)^{(d+1)/2}, \qquad p_\text{th} \approx 1\,\%, \qquad 2d^2 - 1 \text{ qubits}$$
+    <p>A rule of thumb for the surface code's logical error per round at distance d. <span class="see">See <a href="../#fig-scale">Figure 2</a>.</span></p>
+  </div>
+
+  <h3>The agent</h3>
+  <div class="eq">
+    $$r_t = \frac{K_{t-1} - K_t}{K_0} - c + \mathbb{1}[K_t = 0], \qquad c = 10^{-3}$$
+    <p>Reward A with the bonus combines the drop in K, a small price per gate, and +1 for a perfect
+  code, since without the bonus the agent stopped at 98 %. <span class="see">See
+  <a href="../#fig-learn">Figure 7</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$r_t^{\log} = \log\!\Big(\frac{K_{t-1}}{K_0} + \epsilon\Big) - \log\!\Big(\frac{K_t}{K_0} + \epsilon\Big) - c, \qquad r_t^{B} = -\frac{K_t}{K_0}$$
+    <p>The two other rewards I tried: the log reward pays the same for every halving of K, while reward
+  B is the paper's per-step penalty. <span class="see">See <a href="../#fig-learn">Figure
+  7</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$G_t = \sum_{t' \ge t} r_{t'}, \qquad A_t = G_t - V(s_t)$$
+    <p>The reward still to come after move t, and how much better it was than the critic predicted. <span class="see">See <a href="../#h-agent">the agent</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$\mathcal{L}(\theta) = -\big\langle \log\pi_\theta(a_t \mid s_t)\,\hat A_t\big\rangle + \tfrac12\big\langle (G_t - V(s_t))^2\big\rangle - \beta\,\big\langle H[\pi_\theta(\cdot\mid s_t)]\big\rangle, \quad \beta = 0.01$$
+    <p>The actor-critic loss combines policy gradient, critic regression and entropy bonus, where
+  $\hat A_t$ is the advantage normalized over the 256 games of a batch. <span class="see">See
+  <a href="../#fig-policy">Figure 6</a>.</span></p>
+  </div>
+
+  <h3>The rival and the cost</h3>
+  <div class="eq">
+    $$E = \min_t \frac{K_t}{K_0}, \qquad P(\text{keep}) = \min\!\big(1, e^{-\Delta E/T}\big), \qquad T_k = T_0\Big(\frac{T_1}{T_0}\Big)^{k/(N-1)}$$
+    <p>Simulated annealing on a list of T<sub>max</sub> gates changes one gate, keeps it by the
+  Metropolis rule, and cools from T<sub>0</sub> = 0.3 to T<sub>1</sub> = 0.001.
+  <span class="see">See <a href="../#fig-vs">Figure 8</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$N^* = \frac{C_\text{train}}{c_\text{search} - c_\text{policy}} = \frac{87{,}064{,}561}{2{,}626 - 14} \approx 33{,}000$$
+    <p>How many noise models it takes before training one network costs less than a new annealing
+  search for each, using 2,626 evaluations per search on average and at most 14 for the trained
+  network (the one in Figure 9). <span class="see">See <a href="../#fig-cost">Figure
+  10</a>.</span></p>
+  </div>
+
+  <h2 id="glossary">Glossary</h2>
+  <p>Grouped by topic, in the order the page needs them.</p>
+  <h3>Quantum basics</h3>
+  <div class="table-wrap"><table class="gloss">
+    <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Qubit</td><td>A two-level quantum system. Unlike a bit it can be in any superposition of 0 and 1, a point on the Bloch sphere.</td></tr>
+      <tr><td>Bloch sphere</td><td>The picture of one qubit's state: |0⟩ at the top, |1⟩ at the bottom, equal superpositions around the equator.</td></tr>
+      <tr><td>Superposition, phase</td><td>α|0⟩ + β|1⟩ with complex α, β. The relative phase between them is real information that a phase flip destroys.</td></tr>
+      <tr><td>Pauli operators X, Y, Z</td><td>Bit flip, both, phase flip. They are the alphabet of errors and of checks.</td></tr>
+      <tr><td>Pauli string</td><td>A Pauli (or I) on each qubit, such as XZZXI. Stabilizers, errors and logical operators are all Pauli strings.</td></tr>
+      <tr><td>Gate</td><td>An operation on qubits. H (Hadamard) swaps X and Z; S turns X into Y; CNOT flips a target qubit when the control is 1.</td></tr>
+      <tr><td>Clifford gates</td><td>Gates such as H, S and CNOT that turn Pauli strings into Pauli strings. Circuits of them are cheap to simulate (Gottesman–Knill).</td></tr>
+      <tr><td>Measurement</td><td>Reading a qubit, which collapses its superposition. A code measures only parities, never the stored data.</td></tr>
+      <tr><td>No-cloning</td><td>An unknown quantum state cannot be copied, so classical "keep three copies" protection does not work directly.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Codes</h3>
+  <div class="table-wrap"><table class="gloss">
+    <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Physical qubit, logical qubit</td><td>The hardware qubits, and the one protected qubit they store together.</td></tr>
+      <tr><td>Stabilizer</td><td>A Pauli string that leaves every stored state unchanged; measuring it is a parity check. One logical qubit on n qubits needs n − 1 independent ones.</td></tr>
+      <tr><td>Syndrome</td><td>The list of check outcomes (+1 or −1). It says which error happened, and nothing about the data.</td></tr>
+      <tr><td>Decoder</td><td>The rule that turns a syndrome into a correction. Here: undo the single-qubit error with that syndrome.</td></tr>
+      <tr><td>Logical operator</td><td>A Pauli string that commutes with every stabilizer but is not one: it changes the stored qubit without flipping any check. X̄ and Z̄ are the stored qubit's own X and Z.</td></tr>
+      <tr><td>Distance d</td><td>The fewest qubits a logical operator acts on. A code with d = 3 corrects any one error.</td></tr>
+      <tr><td>Knill–Laflamme condition</td><td>The exact condition for a set of errors to be correctable; here it becomes "no bad pairs", K = 0.</td></tr>
+      <tr><td>Perfect code</td><td>A code whose syndromes match its correctable errors one to one. The 5-qubit code is the smallest.</td></tr>
+      <tr><td>Degenerate code</td><td>A code where different errors can have the same syndrome because they act the same way on stored states.</td></tr>
+      <tr><td>Steane code, CSS code</td><td>A 7-qubit code whose stabilizers are all-X or all-Z (the CSS kind). The searches here never found it.</td></tr>
+      <tr><td>Surface code</td><td>The code most hardware uses: qubits on a grid, each check touching four neighbors.</td></tr>
+      <tr><td>Threshold</td><td>The physical error rate below which bigger codes give better logical qubits (about 1 % for the surface code).</td></tr>
+      <tr><td>Code capacity</td><td>The noise model where only the stored qubits make errors and checks are perfect, as in Figure 1.</td></tr>
+      <tr><td>Break-even</td><td>The error rate where the encoded qubit and a bare qubit fail equally often (p ≈ 0.138 for Figure 1).</td></tr>
+      <tr><td>Code class</td><td>Codes with the same number of bad pairs of each kind. Codes in a class have the same K for every noise model.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Reinforcement learning and search</h3>
+  <div class="table-wrap"><table class="gloss">
+    <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Agent, environment</td><td>The learner and the world it acts in. Here the world is the code and the bit rules.</td></tr>
+      <tr><td>State, action, reward</td><td>What the agent sees (the code), what it does (one gate or STOP), and what it is paid (the drop in K).</td></tr>
+      <tr><td>Episode, game</td><td>One circuit, built from the start code until STOP, K = 0 or T<sub>max</sub> gates.</td></tr>
+      <tr><td>Policy π(a | s)</td><td>The network's probability of each move in each state.</td></tr>
+      <tr><td>Critic, value V(s)</td><td>The network's guess of the reward still to come from a state.</td></tr>
+      <tr><td>Advantage</td><td>How much better a move did than the critic expected. The policy gradient pushes up moves with positive advantage.</td></tr>
+      <tr><td>Actor-critic</td><td>Training the policy (actor) and the value (critic) together, with one network and two heads here.</td></tr>
+      <tr><td>Entropy bonus</td><td>A reward for keeping the policy spread out, so the agent keeps exploring.</td></tr>
+      <tr><td>Greedy play</td><td>Always taking the most likely move. Used to read out what the agent learned.</td></tr>
+      <tr><td>Reward trap</td><td>A policy that collects the easy reward and stops exploring before the goal. Here: 98 % of the way to K = 0.</td></tr>
+      <tr><td>Noise-aware agent</td><td>An agent given the noise model (log η, log p) as input, meant to choose a different code for each.</td></tr>
+      <tr><td>Answer key</td><td>Every code on 3, 4 and 5 qubits, listed by breadth-first search from the start code, with its K and shortest circuit.</td></tr>
+      <tr><td>Simulated annealing</td><td>Random search that sometimes accepts worse moves, less often as it cools.</td></tr>
+      <tr><td>Evaluation</td><td>One gate applied and scored: the common unit of cost for every method.</td></tr>
+    </tbody>
+  </table></div>
+</main>
+
+<footer class="site-foot">
+  Course: <a href="https://github.com/jimhalverson/COMP2026">PHYS 7321, Jim Halverson</a>.
+  <a href="../../">All projects</a>.
+</footer>
+</body>
+</html>

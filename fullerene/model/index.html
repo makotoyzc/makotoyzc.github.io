@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The model study: C₆₀ by evolution</title>
+<meta name="description" content="How good is the 1992 tight-binding model of carbon behind the C60 searches? Scored against GFN2-xTB, DFT and experiment: C60 is lowest in all three, the model is too kind to wrong structures, C20 has no settled answer, and Fermi smearing does not help.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/vendor/fonts/fonts.css">
+<link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+<script defer src="../../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../../assets/vendor/katex/auto-render.min.js" onload="mathOn()"></script>
+<script>
+  // Typeset the $…$ math. If KaTeX itself did not load (a dropped request), fetch it once more.
+  function mathOn(retry = true) {
+    if (!window.katex) {
+      if (!retry) return;
+      const s = document.createElement("script");
+      s.src = "../../assets/vendor/katex/katex.min.js"; s.onload = () => mathOn(false);
+      return document.head.append(s);
+    }
+    renderMathInElement(document.body, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }] });
+  }
+</script>
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../fullerene.css">
+</head>
+<body>
+<header class="site-head">
+  <a class="home" href="../../">makotoyzc</a>
+  <nav aria-label="Projects">
+    <a href="../../rydberg/">Rydberg snapshots</a>
+    <a href="../" aria-current="true">C₆₀ by evolution</a>
+    <a href="../../qec/">Codes by RL</a>
+  </nav>
+</header>
+
+<main class="page">
+  <nav class="subnav" aria-label="The C₆₀ project">
+    <a href="../">The page</a>
+    <a href="../model/" aria-current="page">The model study</a>
+    <a href="../equations/">Equations and glossary</a>
+    <a href="../numbers/">Numbers and questions</a>
+  </nav>
+  <h1>How good is the energy model?</h1>
+  <p class="lead">All of the searches on <a href="../">the C₆₀ page</a> rely on a single 1992 tight-binding model
+  of carbon. If it were wrong about which structure is lowest, the genetic algorithm's success
+  would not mean much, so I tested it against experiment, against two better models, and inside
+  the search itself.</p>
+
+  <div class="table-wrap wide"><table class="answers">
+    <thead><tr><th>Question</th><th>Answer</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>Is C₆₀ the lowest structure in better models too?</td><td><b>Yes.</b> It stays lowest in our tight binding, GFN2-xTB and DFT (PBE), with the cages in the
+  same order.</td><td><a href="#h-m1">Figure 1</a></td></tr>
+      <tr><td>Where is the 1992 model off?</td><td><b>Far from C₆₀.</b> It is good near C₆₀ (bonds within 0.005 Å, vibrations off by 5.7 % on
+  average), but 11–12 % low on defective cages and about 0.3 eV per edge atom low on open
+  sheets.</td><td><a href="#h-m2">Result 2</a></td></tr>
+      <tr><td>Is the C₂₀ answer settled?</td><td><b>No, not even in DFT.</b> Each of ring, bowl and cage wins under some functional, and the
+  basis set flips PBE.</td><td><a href="#h-m3">Figure 2</a></td></tr>
+      <tr><td>Would an electronic temperature help the search?</td><td><b>No.</b> Not one line search failed even without smearing, and kT = 0.3 eV only gains 0.026 eV
+  per atom for 29 % more calls.</td><td><a href="#h-m4">Figure 3</a></td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="s-checks">What the model passed before any search ran</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Check of the model</th><th>Target</th><th>This model</th></tr></thead>
+    <tbody>
+      <tr><td>Diamond bond length</td><td>1.54 Å</td><td>1.539 Å</td></tr>
+      <tr><td>Graphite (one sheet) bond length</td><td>1.42 Å</td><td>1.418 Å</td></tr>
+      <tr><td>Graphite below diamond</td><td>slightly, &lt; 0.1 eV per atom</td><td>by 0.015 eV per atom</td></tr>
+      <tr><td>Forces against finite differences</td><td>agree to 10⁻⁶ eV/Å</td><td>agree to 5 × 10⁻⁸ eV/Å</td></tr>
+      <tr><td>C₆₀ bond lengths (gas-phase electron diffraction)</td><td>1.401 and 1.458 Å</td><td>1.396 and 1.458 Å</td></tr>
+      <tr><td>C₆₀ above graphite (DFT)</td><td>about 0.4 eV per atom</td><td>0.399 eV per atom</td></tr>
+      <tr><td>C₆₀ levels next to the gap</td><td>h<sub>u</sub> filled, t<sub>1u</sub> empty</td><td>h<sub>u</sub> and t<sub>1u</sub>; gap 1.615 eV</td></tr>
+      <tr><td>The main page's JavaScript model against the Python one</td><td>same numbers</td><td>C₆₀ (built from the model's two bond lengths) −6.857495 eV per atom; all nine structures of this study (three C₂₀, six C₆₀) to 0.001 eV</td></tr>
+    </tbody>
+  </table></div>
+  <p>I made one change of my own to the published model. Its repulsion function f(x) is a quartic
+  that peaks at x = 146.5 eV and then falls, so atoms pushed on top of each other would attract
+  without limit. In my first test run, C₆₀ shaken by 0.3 Å did just that and collapsed to −10²⁴
+  eV per atom. Past x = 100 eV I continue f along a straight line, which does not change real
+  structures since they sit near x = 50 eV.</p>
+
+  <h2 id="h-how">How I checked it</h2>
+  <p>I scored the same structures using two better models and compared them with experiment where I
+  could:</p>
+  <ul>
+    <li><b>GFN2-xTB</b> (<a href="https://doi.org/10.1021/acs.jctc.8b01176">Bannwarth, Ehlert and Grimme
+    2019</a>), a modern tight-binding method fitted to quantum chemistry, which I ran with the
+    tblite library and used to relax each structure again.</li>
+    <li><b>Density functional theory (DFT)</b> with the PBE functional
+    (<a href="https://doi.org/10.1103/PhysRevLett.77.3865">Perdew, Burke and Ernzerhof 1996</a>)
+    in PySCF. I relaxed C₂₀ in PBE with the def2-SVP basis and scored it in the larger def2-TZVP
+    basis as well as four more functionals (LDA, r2SCAN, B3LYP, PBE0), while for C₆₀ I computed
+    PBE/def2-SVP energies at the tight-binding geometries.</li>
+    <li><b>Experiment</b>: C₆₀'s bond lengths and 14 measurable vibrations (<a href="../#fig-vib">Figure
+  5 on the main page</a>).</li>
+    <li><b>An electronic temperature</b> (Fermi smearing) inside the search itself, to check whether
+    smoothing the energy helps relaxation from random starts.</li>
+  </ul>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Model</th><th class="num">One C₆₀ call</th><th>Seed 1's 386,000 calls would take</th></tr></thead>
+    <tbody>
+      <tr><td>Our tight binding (energy and forces, 2 threads)</td><td class="num">5.6 ms</td><td>36 min</td></tr>
+      <tr><td>GFN2-xTB (energy and forces)</td><td class="num">45 ms</td><td>about 5 hours</td></tr>
+      <tr><td>PBE/def2-SVP (energy only, 18 threads)</td><td class="num">77 s</td><td>about a year</td></tr>
+    </tbody>
+  </table></div>
+  <p>That is why I have to run the search in a cheap model, and why it matters whether that cheap
+  model gets the order of the structures right.</p>
+
+  <h2 id="h-m1">1. C₆₀ is the lowest structure in all three energy models</h2>
+  <p>If the 1992 model were wrong about which structure is lowest, the GA's success would only show
+  it can find that model's favorite. Therefore, I scored the end structures of every search plus
+  a cage with one defect in GFN2-xTB, and I also scored the cages in DFT.</p>
+  <figure id="fig-iso" class="wide">
+    <div class="plot" id="plot-iso"></div>
+    <div class="key"><span class="k-ms dot">our tight binding</span><span class="k-an k-sqr">GFN2-xTB</span><span class="k-ga k-dia">PBE (DFT)</span></div>
+    <figcaption><b>Figure 1.</b> Energy of each structure above the C₆₀ cage across all three models on a log
+    scale (every value is positive, so C₆₀ stays lowest in all three). I skipped DFT on the
+    three open structures after the first one, GA seed 2, had not converged in 6 minutes even
+    with smearing. Hover for the numbers.</figcaption>
+  </figure>
+  <ul>
+    <li><b>C₆₀ comes out lowest in all three models</b>, and the cages keep the same order: the
+    Stone–Wales defect, then the cage with fused pentagons, and then the open structures.</li>
+    <li><b>GFN2-xTB and DFT agree to 0.04 eV</b> on the two defective cages (Stone–Wales: +1.61 and
+    +1.59 eV), so both make a fair reference for our model.</li>
+    <li><b>GFN2-xTB keeps the structures intact.</b> Relaxing them again moved the cages by 0.03–0.04 Å
+    and the open ones by 0.1–0.5 Å, leaving the bonding the same except that the random cluster
+    gained a 3-ring, a 4-ring and one pentagon.</li>
+  </ul>
+
+  <h2 id="h-m2">2. The model is too kind to defects and edges, so a better one would make C₆₀ stand out more</h2>
+  <ul>
+    <li><b>Near C₆₀ the model works well.</b> Bond lengths are 1.396 and 1.458 Å against 1.401 and 1.458
+    Å measured (GFN2-xTB gives 1.388 and 1.441), and vibrations are off by 5.7 % on average
+    (<a href="../#fig-vib">Figure 5 on the main page</a>).</li>
+    <li><b>On defective cages it runs 11–12 % low</b> compared with the mean of GFN2-xTB and DFT,
+    putting the Stone–Wales cage about 0.2 eV too low and the fused-pentagon cage about 0.25 eV
+    too low. That means the GA's end game is a bit flatter in our model than in a better one.</li>
+    <li><b>On open structures it is 4.5–6.5 eV too kind.</b> The two open sheets (with 20 and 18 edge
+    atoms) come out about 0.3 eV per edge atom too cheap, which means the traps the searches
+    fell into sit even higher above C₆₀ in a better model.</li>
+  </ul>
+  <p>Since both errors make wrong structures look better than they are, a better model would make C₆₀
+  easier to pick out.</p>
+
+  <h2 id="h-m3">3. C₂₀ has no settled answer, even in DFT</h2>
+  <figure id="fig-c20" class="wide">
+    <div class="plot" id="plot-c20"></div>
+    <div class="key"><span class="k-an dot">ring</span><span class="k-ms k-sqr">bowl</span><span class="k-target k-dia">cage</span><span class="k-ink k-ring">lowest for that method</span></div>
+    <figcaption><b>Figure 2.</b> The three C₂₀ isomers in eight methods, plotted relative to the cage. DFT
+    energies are at the PBE geometries, where "def2-TZVP" (TZVP) and "def2-SVP" (SVP) are a
+    larger and a smaller set of basis functions and TB is our tight binding. Hover for the
+    numbers.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Each of the three structures wins in some method.</b> LDA picks the cage; PBE, r2SCAN and
+    PBE0 pick the bowl; and B3LYP picks the ring, with a spread of over 5 eV. The literature
+    reports the same split: B3LYP favors the ring while PBE0 and the most careful calculations
+    (CCSD(T), diffusion Monte Carlo) mostly favor the bowl, and even those have disagreed
+    (<a href="https://digitalcommons.unl.edu/chemzeng/20">An et al.</a>;
+    <a href="https://arxiv.org/abs/chem-ph/9409001">Grossman, Mitas and Raghavachari</a>).</li>
+    <li><b>The basis matters as much as the functional.</b> With the small def2-SVP basis, PBE puts the
+    cage lowest, whereas in def2-TZVP the bowl wins.</li>
+    <li><b>Our model agrees with the majority on the order (bowl first), though not on the size.</b> It
+    puts the ring 3.3 eV above the bowl, while most other methods give 0.2–1.2 eV.</li>
+  </ul>
+  <p>So the C₂₀ annealing results on <a href="../#fig-anneal">the main page</a> are really claims
+  about this model, and they sharpen the puzzle there: annealing kept landing in the ring even
+  though this model puts it 3.3 eV above the bowl, which fits the idea that the floppy ring wins
+  on entropy while hot. All 15 DFT runs converged without smearing. I stopped a stability test
+  of the two hybrid outliers (checking if another electronic solution lies lower) after 10
+  minutes, so the B3LYP and PBE0 numbers rest on matching the published split instead of that
+  test.</p>
+
+  <h2 id="h-m4">4. An electronic temperature does not help the search</h2>
+  <p>With two electrons in each lowest level (kT = 0), the energy has a kink where the gap between
+  the highest filled and lowest empty level closes, which happens often in open, chain-heavy
+  clusters (47 % of random C₆₀ starts had a gap under 0.05 eV). Fermi–Dirac occupations at an
+  electronic temperature kT &gt; 0 smooth the kink while forces stay exact (matching finite
+  differences to 3 × 10⁻⁸ eV/Å). I relaxed the same 360 random starts at kT = 0, 0.1 and 0.3 eV,
+  finishing each at kT = 0 so every final energy is the plain model's.</p>
+  <figure id="fig-smear" class="wide">
+    <div class="plot" id="plot-smear"></div>
+    <div class="key"><span class="k-ink">kT = 0</span><span class="k-an">kT = 0.1 eV</span><span class="k-ga">kT = 0.3 eV</span><span class="k-ink dot">median</span></div>
+    <figcaption><b>Figure 3.</b> Where the 360 relaxations finish at each electronic temperature, showing the
+    share of starts ending at or below each energy. Curves further left are better; hover a
+    median for its numbers.</figcaption>
+  </figure>
+  <ul>
+    <li><b>The kink never caused a failure.</b> Even at kT = 0 with half the starts gapless, L-BFGS
+    never stopped on a failed line search.</li>
+    <li><b>kT = 0.1 eV changes nothing</b>: it ended lower than the same kT = 0 start in 185 runs and
+    higher in 170 (sign test p = 0.46).</li>
+    <li><b>kT = 0.3 eV helps a little</b>: it ends lower in 227 of 360 runs (p = 8 × 10⁻⁷) by 0.026 eV
+    per atom at the median, costing 29 % more calls. That is small next to the 0.72–0.96 eV per
+    atom still left to C₆₀, so the search needs crossover rather than smearing
+    (<a href="../#h-r1">Result 1 on the main page</a>).</li>
+  </ul>
+
+  <h2 id="h-means">What this means</h2>
+  <ul>
+    <li><b>The searches found the right target.</b> The GA's success does not rely on a flaw in the 1992
+    model.</li>
+    <li><b>What would help, cheapest first:</b> re-rank the last few candidates of each search in
+    GFN2-xTB, which took 17 s in parallel for all nine structures here. If the search itself
+    needs a better model, GFN2-xTB costs 8 times more per call, so one GA run would take hours
+    instead of minutes. Fermi smearing is not needed.</li>
+  </ul>
+
+  <h2 id="s-limits">Limits of this check</h2>
+  <ul>
+    <li>I stopped two runs for time. One was DFT on the three open C₆₀ structures, where the first one
+    had not converged after 6 minutes even with smearing, so I skipped all three. The other was
+    a stability test of the hybrid-functional C₂₀ numbers, which I ended after 10 minutes.
+    GFN2-xTB covers the open structures instead.</li>
+    <li>The C₆₀ DFT energies are single points at the tight-binding geometries rather than DFT-relaxed
+    structures, and the vibrations are harmonic (small displacements only).</li>
+    <li>Since no affordable method settles the order for C₂₀, the C₂₀ results on the main page are
+    claims about the 1992 model.</li>
+  </ul>
+
+  <a class="lead-on" href="../equations/">
+    <span class="lo-k">Next page</span>
+    <span class="lo-t">Equations and glossary</span>
+    <span class="lo-p">The tight-binding model, Euler's count, the vibrations, the searches and the
+    smearing, one equation at a time, and the words in plain terms.</span>
+    <span class="lo-go">Go on →</span>
+  </a>
+</main>
+
+<footer class="site-foot">
+  Course: <a href="https://github.com/jimhalverson/COMP2026">PHYS 7321, Jim Halverson</a>.
+  <a href="../../">All projects</a>.
+</footer>
+<script type="module" src="../model.js"></script>
+</body>
+</html>

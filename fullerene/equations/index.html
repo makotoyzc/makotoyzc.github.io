@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equations and glossary: C₆₀ by evolution</title>
+<meta name="description" content="Every equation behind the C₆₀ project with one line on what it does, and a plain glossary of the carbon, electron, model and search terms.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/vendor/fonts/fonts.css">
+<link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+<script defer src="../../assets/vendor/katex/katex.min.js"></script>
+<script defer src="../../assets/vendor/katex/auto-render.min.js" onload="mathOn()"></script>
+<script>
+  // Typeset the $…$ math. If KaTeX itself did not load (a dropped request), fetch it once more.
+  function mathOn(retry = true) {
+    if (!window.katex) {
+      if (!retry) return;
+      const s = document.createElement("script");
+      s.src = "../../assets/vendor/katex/katex.min.js"; s.onload = () => mathOn(false);
+      return document.head.append(s);
+    }
+    renderMathInElement(document.body, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }] });
+  }
+</script>
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../fullerene.css">
+</head>
+<body>
+<header class="site-head">
+  <a class="home" href="../../">makotoyzc</a>
+  <nav aria-label="Projects">
+    <a href="../../rydberg/">Rydberg snapshots</a>
+    <a href="../" aria-current="true">C₆₀ by evolution</a>
+    <a href="../../qec/">Codes by RL</a>
+  </nav>
+</header>
+
+<main class="page">
+  <nav class="subnav" aria-label="The C₆₀ project">
+    <a href="../">The page</a>
+    <a href="../model/">The model study</a>
+    <a href="../equations/" aria-current="page">Equations and glossary</a>
+    <a href="../numbers/">Numbers and questions</a>
+  </nav>
+  <h1>Equations and glossary</h1>
+  <p class="lead">Here are all the equations behind <a href="../">the C₆₀ page</a>, along with one line on what
+  each piece does and the terms put in plain words.</p>
+
+  <h2 id="equations">Equations</h2>
+  <h3>The energy model</h3>
+  <div class="eq">
+    $$E_\text{tot} = 2\sum_{n=1}^{2N}\varepsilon_n + \sum_{i=1}^{N} f(x_i), \qquad x_i = \sum_{j\neq i}\phi(r_{ij}), \qquad H\,\mathbf c_n = \varepsilon_n\,\mathbf c_n$$
+    <p>This is the carbon tight-binding model of Xu, Wang, Chan and Ho (1992). Each atom brings four
+  orbitals and four electrons, so H is 4N × 4N (240 × 240 for C₆₀) with two electrons in each of
+  the lowest 2N levels, and the second sum is the repulsion of the atomic cores.
+  <span class="see">See <a href="../#fig-tb">Figure 4</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$H_{ii} = \operatorname{diag}(E_s, E_p, E_p, E_p), \qquad E_s = -2.99\ \text{eV}, \quad E_p = 3.71\ \text{eV}$$
+    <p>The on-site block, giving the energy of an electron in the s orbital or a p orbital of its own
+  atom. <span class="see">See <a href="../#fig-tb">Figure 4</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$\begin{gathered}\begin{aligned} H_{s,s} &= V_{ss\sigma}\,s(r), & H_{s,p_a} &= u_a V_{sp\sigma}\,s(r), \\ H_{p_a,s} &= -u_a V_{sp\sigma}\,s(r), & H_{p_a,p_b} &= \big[u_a u_b\,(V_{pp\sigma} - V_{pp\pi}) + \delta_{ab}V_{pp\pi}\big]\,s(r) \end{aligned} \\ V_{ss\sigma} = -5.0, \quad V_{sp\sigma} = 4.7, \quad V_{pp\sigma} = 5.5, \quad V_{pp\pi} = -1.55\ \text{eV} \end{gathered}$$
+    <p>The Slater–Koster hoppings between orbitals on atoms i and j at distance r, where u is the unit
+  vector from i to j and a, b are x, y or z. The four V values are the hoppings at r = r₀, and
+  s(r) shrinks them with distance. <span class="see">See <a href="../#fig-tb">Figure
+  4</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$\begin{gathered} s(r) = \Big(\frac{r_0}{r}\Big)^{n}\exp\Big\{n\Big[-\Big(\frac{r}{r_c}\Big)^{n_c} + \Big(\frac{r_0}{r_c}\Big)^{n_c}\Big]\Big\} \\ r_0 = 1.536329\ \text{\AA}, \quad n = 2, \quad n_c = 6.5, \quad r_c = 2.18\ \text{\AA} \end{gathered}$$
+    <p>This controls how every hopping shrinks with bond length: it is 1 at r₀, and the steep power
+  n<sub>c</sub> makes it fall fast beyond r<sub>c</sub>.</p>
+  </div>
+  <div class="eq">
+    $$\begin{gathered} \phi(r) = \phi_0\Big(\frac{d_0}{r}\Big)^{m}\exp\Big\{m\Big[-\Big(\frac{r}{d_c}\Big)^{m_c} + \Big(\frac{d_0}{d_c}\Big)^{m_c}\Big]\Big\} \\ \phi_0 = 8.18555\ \text{eV}, \quad m = 3.30304, \quad m_c = 8.6655, \quad d_c = 2.1052\ \text{\AA}, \quad d_0 = 1.64\ \text{\AA} \end{gathered}$$
+    <p>The repulsion between two atomic cores, which has the same shape as s(r) with its own constants.</p>
+  </div>
+  <div class="eq">
+    $$\begin{gathered} g(r) = g(r_1) + g'(r_1)\,(r - r_1) + c_2\,(r - r_1)^2 + c_3\,(r - r_1)^3 \quad \text{for } r_1 \le r &lt; r_m \\ g(r_m) = g'(r_m) = 0, \qquad g = 0 \ \text{ for } r \ge r_m = 2.6\ \text{\AA} \end{gathered}$$
+    <p>The smooth cutoff uses g = s with r₁ = 2.45 Å and g = φ with r₁ = 2.57 Å. At r₁, the cubic takes
+  over and reaches zero with zero slope at 2.6 Å, and those two conditions fix c₂ and c₃ (the
+  paper's rule, which reproduces its Table 2). Beyond 2.6 Å atoms do not interact.</p>
+  </div>
+  <div class="eq">
+    $$\begin{gathered} f(x) = \sum_{k=0}^{4} C_k\,x^k \ \ (x \le 100\ \text{eV}), \qquad f(x) = f(100) + f'(100)\,(x - 100) \ \ (x &gt; 100\ \text{eV}) \\ C_0 = -2.5909765118191, \quad C_1 = 0.5721151498619, \quad C_2 = -1.7896349903996\times10^{-3} \\ C_3 = 2.3539221516757\times10^{-5}, \quad C_4 = -1.24251169551587\times10^{-7} \end{gathered}$$
+    <p>Atom i's core repulsion depends on all its neighbors at once through x<sub>i</sub> (x and f in
+  eV). Because the published quartic peaks at x = 146.5 eV and then falls, atoms pushed together
+  would attract without limit, so past x = 100 eV I continue it along its tangent line. Real
+  structures sit near x ≈ 50 eV (49.3 for C₆₀), which means only atoms closer than about 1.2 Å
+  feel the change.</p>
+  </div>
+  <div class="eq">
+    $$E_b = \frac{E_\text{tot}}{N} - E_\text{atom}, \qquad E_\text{atom} = 2E_s + 2E_p + C_0 = -1.151\ \text{eV}$$
+    <p>This is the binding energy per atom relative to free atoms (negative means bound), where a free
+  atom has two s and two p electrons and f(0) = C₀. Relaxed C₆₀ gives E<sub>ref</sub> = −6.8575
+  eV/atom (the target of every search) and graphite gives −7.26, though only differences matter.
+  The paper plots E<sub>tot</sub>/N, which is 1.151 eV/atom lower, and Deaven and Ho's energies
+  sit another 1.38 eV/atom below that. <span class="see">See <a href="../#fig-relax">Figure
+  6</a>.</span></p>
+  </div>
+  <div class="eq" id="eq-local">
+    $$E_i = \sum_{\alpha\,\in\,i} (\rho H)_{\alpha\alpha} + f(x_i) - E_\text{atom}, \qquad \rho = 2\sum_{n=1}^{2N}\mathbf c_n\mathbf c_n^{\mathsf T}, \qquad \frac{1}{N}\sum_{i=1}^{N} E_i = E_b$$
+    <p>This is how the page splits the energy into one share per atom, with α running over atom i's
+  four orbitals and ρ as the density matrix of the filled levels. Because Tr(ρH) =
+  2Σε<sub>n</sub>, the shares add up exactly to the total, and their mean is the binding energy
+  per atom. <span class="see">See <a href="../#fig-edges">Figure 2</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$\mathbf F_a = -\frac{\partial E_\text{tot}}{\partial\mathbf R_a} = -\operatorname{Tr}\Big(\rho\,\frac{\partial H}{\partial\mathbf R_a}\Big) - \sum_i f'(x_i)\,\frac{\partial x_i}{\partial\mathbf R_a}, \qquad \frac{\partial\varepsilon_n}{\partial\mathbf R_a} = \mathbf c_n^{\mathsf T}\,\frac{\partial H}{\partial\mathbf R_a}\,\mathbf c_n$$
+    <p>This is the force on atom a. By the Hellmann–Feynman theorem (right), each level moves by the
+  average change of H over its own orbital, so the orbitals need no derivatives. These forces
+  match finite differences to 5 × 10⁻⁸ eV/Å or better; they stay exact while the gap is open,
+  and with an electronic temperature (below) they are exact everywhere. <span class="see">See
+  <a href="../#fig-relax">Figure 6</a>.</span></p>
+  </div>
+
+  <h3>Why a cage has 12 pentagons</h3>
+  <div class="eq">
+    $$V - E + F = 2, \qquad 3V = 2E, \qquad \sum_k k\,n_k = 2E, \qquad F = \sum_k n_k$$
+    <p>Euler's formula for a closed cage with V atoms, E bonds and F rings, where n<sub>k</sub> of them
+  have k sides. Because every atom has three bonds and every bond has two ends, 3V = 2E, and
+  since every bond borders two rings, the ring sizes add up to 2E. For C₆₀ that gives 60 − 90 +
+  32 = 2. <span class="see">See <a href="../#fig-euler">Figure 3</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$6F - 2E = 12 \;\Longrightarrow\; \sum_k (6 - k)\,n_k = 12 \;\Longrightarrow\; n_5 - n_7 = 12, \qquad n_6 = \frac{V}{2} - 10 \ \text{ if } n_7 = 0$$
+    <p>Because hexagons count zero, any closed cage of three-bonded atoms needs 12 more pentagons than
+  heptagons at any size. With only pentagons and hexagons it has exactly 12 pentagons and V/2 −
+  10 hexagons (20 for C₆₀). The GA obeyed this along the way: at mating 496, seed 1's best
+  cluster was a closed cage with 15 pentagons, 14 hexagons and 3 heptagons.
+  <span class="see">See <a href="../#fig-euler">Figure 3</a>.</span></p>
+  </div>
+
+  <h3>Vibrations</h3>
+  <div class="eq">
+    $$E(\mathbf R_0 + \mathbf u) \approx E(\mathbf R_0) + \frac12\sum_{a,b} K_{ab}\,u_a u_b, \qquad K_{ab} = \frac{\partial^2 E}{\partial u_a\,\partial u_b} \approx -\frac{F_b(u_a + h) - F_b(u_a - h)}{2h}$$
+    <p>Near the minimum R₀, the energy is a bowl in all 3N = 180 directions, and the Hessian K (not H,
+  which is the Hamiltonian) holds its curvatures. After relaxing C₆₀ tightly, I build it from
+  central differences of the analytic forces using h = 10⁻⁴ Å. <span class="see">See
+  <a href="../#fig-vib">Figure 5</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$M^{-1/2}\,K\,M^{-1/2}\,\mathbf e_k = \omega_k^2\,\mathbf e_k \;\;\to\;\; \frac{K}{m_\text{C}}\,\mathbf e_k = \omega_k^2\,\mathbf e_k, \qquad m_\text{C} = 12.011\ \text{amu}$$
+    <p>This is Newton's law for small motions, solved mode by mode. Since all atoms have the same mass
+  (natural carbon, as in the measured C₆₀), mass weighting just means dividing by m<sub>C</sub>,
+  and each eigenvector e<sub>k</sub> is a normal mode. <span class="see">See
+  <a href="../#fig-vib">Figure 5</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$\tilde\nu_k = \frac{\omega_k}{2\pi c}, \qquad \tilde\nu\ [\text{cm}^{-1}] = 521.4709\,\sqrt{\omega^2\ [\text{eV}\,\text{\AA}^{-2}\,\text{amu}^{-1}]}$$
+    <p>When energies are in eV, lengths in Å and masses in amu, ω² comes out in eV/(Å² amu), so one
+  factor turns its square root into a wavenumber in cm⁻¹, the unit of the measured spectra.
+  <span class="see">See <a href="../#fig-vib">Figure 5</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$3N - 6 = 174: \qquad 2A_g + 3T_{1g} + 4T_{2g} + 6G_g + 8H_g + A_u + 4T_{1u} + 5T_{2u} + 6G_u + 7H_u$$
+    <p>Out of 180 directions, 3 shifts and 3 turns of the whole cage cost no energy, leaving 174
+  vibrations that symmetry groups into 46 distinct frequencies with these labels. Only the 4
+  T<sub>1u</sub> modes show in infrared and the 2 A<sub>g</sub> and 8 H<sub>g</sub> in Raman,
+  giving 14 lines to test with a mean error of 5.7 %. <span class="see">See
+  <a href="../#fig-vib">Figure 5</a>.</span></p>
+  </div>
+
+  <h3>The searches</h3>
+  <div class="eq">
+    $$\mathbf R_i \ \text{uniform in } |\mathbf R| \le 1.25\,N^{1/3}\ \text{\AA}, \qquad |\mathbf R_i - \mathbf R_j| \ge 1.2\ \text{\AA}$$
+    <p>Every search starts from random atoms in a sphere with no two closer than 1.2 Å, and multistart
+  relaxes many such starts (720 for C₆₀) and keeps the best. <span class="see">See
+  <a href="../#fig-relax">Figure 6</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$\mathbf x_{k+1} = \mathbf x_k - \alpha_k\,B_k\,\nabla E(\mathbf x_k), \qquad \text{stop when every force component } |F_{i\alpha}| &lt; 10^{-3}\ \text{eV/\AA}$$
+    <p>I relax structures with L-BFGS, a quasi-Newton method where B<sub>k</sub> guesses the inverse
+  Hessian from the last 30 steps (how the forces changed as the atoms moved) and α<sub>k</sub>
+  is a step length from a line search, stopping in the nearest local minimum.
+  <span class="see">See <a href="../#fig-relax">Figure 6</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$m\,\ddot{\mathbf r}_i = \mathbf F_i - \frac{m}{\tau}\,\dot{\mathbf r}_i + \sqrt{\frac{2 m k_B T(t)}{\tau}}\;\boldsymbol\xi_i(t), \qquad \Delta t = 1\ \text{fs}, \quad \tau = 200\ \text{fs}$$
+    <p>This is molecular dynamics with a Langevin thermostat, where friction (time τ) drains energy and
+  random kicks ξ put it back so the atoms settle at temperature T, with the wall below included
+  in F<sub>i</sub>. I integrate it using the BAOAB scheme (half a kick from the forces, half a
+  drift, the thermostat step below, half a drift, half a kick), and one MD step is one energy
+  and force call. <span class="see">See <a href="../#fig-anneal-path">Figure 7</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$\mathbf v_i \leftarrow e^{-\Delta t/\tau}\,\mathbf v_i + \sqrt{1 - e^{-2\Delta t/\tau}}\,\sqrt{\frac{k_B T}{m}}\;\boldsymbol\xi_i, \qquad T(t) = T_0\Big(1 - \frac{t}{t_\text{end}}\Big), \quad T_0 = 4{,}000\ \text{K}$$
+    <p>The thermostat step (with ξ<sub>i</sub> being three standard normal numbers) and the cooling:
+  the temperature falls in a straight line from 4,000 K to 0 at the end of the run. For C₆₀ I
+  ran 10,000, 30,000 or 100,000 steps, ending each with an L-BFGS relaxation.
+  <span class="see">See <a href="../#fig-anneal-path">Figure 7</a> and
+  <a href="../#fig-anneal">Figure 8</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$E_\text{wall} = k\sum_i \max\big(0,\ |\mathbf r_i - \mathbf r_\text{cm}| - R_\text{wall}\big)^2, \qquad k = 1\ \text{eV/\AA}^2, \quad R_\text{wall} = 1.5 \times 1.25\,N^{1/3}\ \text{\AA}$$
+    <p>A soft spherical wall around the center of mass that is zero inside and pushes hot atoms back
+  before they fly off. I set its radius to 1.5 times the start sphere and turn it off for the
+  final relaxation. <span class="see">See <a href="../#fig-anneal-path">Figure 7</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$P(k) = \frac{e^{-(E_k - E_\text{min})/T}}{\sum_{l=1}^{p} e^{-(E_l - E_\text{min})/T}}, \qquad T = 0.2\ \text{eV/atom}, \quad p = 4$$
+    <p>How the GA picks two different parents from its population of p = 4 relaxed clusters (Deaven and
+  Ho's settings), where E<sub>k</sub> is the binding energy per atom and a member T higher than
+  the best has 1/e of its weight. <span class="see">See <a href="../#fig-cut">Figure
+  9</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$k^* = \begin{cases} \operatorname*{arg\,min}_k |E_c - E_k| & \text{if } \min_k |E_c - E_k| &lt; \delta E \\ \operatorname*{arg\,max}_k E_k & \text{otherwise} \end{cases}, \qquad \text{replace } k^* \text{ if } E_c &lt; E_{k^*}, \qquad \delta E = 0.01\ \text{eV/atom}$$
+    <p>This is the copy rule keeping any two members at least δE apart. If a child falls within δE of a
+  member, it can only replace its nearest-energy twin, and otherwise it may replace the worst
+  member, though either way it has to be lower. My first version let it replace the highest
+  member within δE, and copies of the best cluster took over all four places.
+  <span class="see">See <a href="../#fig-ga">Figure 1</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$\text{child} = \{\mathbf r^A_i + d\,\hat{\mathbf z} : z^A_i + d &gt; 0\} \cup \{\mathbf r^B_j - d\,\hat{\mathbf z} : z^B_j - d &lt; 0\}, \qquad \lvert\text{child}\rvert = N$$
+    <p>For cut and splice, I turn each parent to its own random orientation about its center and cut
+  both with the plane z = 0, taking A above it and B below it for the child. If that is not N
+  atoms, A slides up and B down by the same d until it is, and then every child is relaxed.
+  Turning the parents independently was the fix that let cages close. <span class="see">See
+  <a href="../#fig-cut">Figure 9</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$\text{success: } E_b - E_\text{ref} &lt; 10^{-3}\ \text{eV/atom}, \qquad \text{cost} = \text{number of energy and force calls}$$
+    <p>To keep the comparison fair, every call costs the same (5.6 ms for C₆₀), whether it is an MD
+  step or a relaxation step. The GA found C₆₀ in 3 of 5 runs at 386,000 to 1.43 million calls,
+  while 54 anneals (2.58 million calls) and 720 multistarts (637,000) never did.
+  <span class="see">See <a href="../#fig-compare">Figure 10</a>.</span></p>
+  </div>
+
+  <h3>Electronic temperature</h3>
+  <div class="eq">
+    $$f_n = \frac{2}{1 + e^{(\varepsilon_n - \mu)/kT}}, \qquad \sum_n f_n = 4N$$
+    <p>With Fermi–Dirac filling at kT &gt; 0, each level holds between 0 and 2 electrons (f<sub>n</sub>
+  here is a filling, not the repulsion f), and I find the chemical potential μ by bisection so
+  the electron count is right. kT = 0 gives back the plain model; I tried kT = 0.1 and 0.3 eV.
+  <span class="see">See <a href="../model/#fig-smear">model study, Figure 3</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$E_\text{Mermin} = \sum_n f_n\,\varepsilon_n - kT\,S + \sum_i f(x_i), \qquad S = -2\sum_n \big[h_n\ln h_n + (1 - h_n)\ln(1 - h_n)\big], \quad h_n = \frac{f_n}{2}$$
+    <p>This is the Mermin free energy, where h<sub>n</sub> is the filling per spin and the 2 counts
+  both spins. At kT &gt; 0 the forces are its exact slope whether there is a gap or not
+  (matching finite differences to 3 × 10⁻⁸ eV/Å). I finished each run at kT &gt; 0 back at kT =
+  0 so every final energy is the plain model's. <span class="see">See
+  <a href="../model/#fig-smear">model study, Figure 3</a>.</span></p>
+  </div>
+
+  <h3>Statistics on the page</h3>
+  <div class="eq">
+    $$p = 2\sum_{j=k}^{n}\binom{n}{j}\,2^{-n}, \qquad k = \max(n_\text{lower}, n_\text{higher}), \quad n = n_\text{lower} + n_\text{higher}$$
+    <p>This is the sign test for runs paired by their start. If smearing did nothing, each run would
+  finish lower or higher with chance 1/2 like a coin, and p is the chance of a split at least
+  this uneven, leaving out changes under 10⁻⁴ eV/atom as ties. At kT = 0.1 eV that gave 185
+  lower and 170 higher (p = 0.46), and at kT = 0.3 eV, 227 lower and 133 higher (p = 8 × 10⁻⁷).
+  <span class="see">See <a href="../model/#fig-smear">model study, Figure 3</a>.</span></p>
+  </div>
+  <div class="eq">
+    $$\sum_{j=k}^{n}\binom{n}{j}\,p_\text{lo}^{\,j}(1 - p_\text{lo})^{n-j} = 0.025, \qquad \sum_{j=0}^{k}\binom{n}{j}\,p_\text{hi}^{\,j}(1 - p_\text{hi})^{n-j} = 0.025$$
+    <p>The exact (Clopper–Pearson) 95 % interval for a success rate from k successes in n runs. Getting
+  3 of 5 GA runs gives about 15 % to 95 %, which shows that the GA works but not how often. With
+  no successes, the one-sided 95 % bound (1 − p<sub>hi</sub>)ⁿ = 0.05 gives below about 15 % per
+  anneal (0 of 18) and 0.4 % per multistart (0 of 720). <span class="see">See
+  <a href="../#fig-compare">Figure 10</a>.</span></p>
+  </div>
+
+  <h2 id="glossary">Glossary</h2>
+  <p>Grouped by topic, in the order the page needs them.</p>
+  <h3>Carbon and cages</h3>
+  <div class="table-wrap"><table class="gloss">
+    <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>sp² bonding</td><td>A carbon atom with three neighbors in a plane, as in graphite and C₆₀. Its fourth electron sits in a p orbital pointing out of the plane. (sp³: four neighbors, as in diamond.)</td></tr>
+      <tr><td>Fullerene</td><td>A closed cage of carbon in which every atom has three bonds. Its rings are pentagons and hexagons. C₆₀, the buckyball, is the best known.</td></tr>
+      <tr><td>Pentagon, hexagon, heptagon</td><td>Rings of 5, 6 and 7 atoms. A flat sheet is all hexagons. Pentagons curve it into a bowl; heptagons curve it the other way, into a saddle.</td></tr>
+      <tr><td>Touching (fused) pentagons</td><td>Two pentagons that share a bond. Each touching pair costs about 0.7 eV in this model, which is why the GA's end game removes them.</td></tr>
+      <tr><td>Isolated-pentagon rule</td><td>The rule of fullerene chemistry that in stable cages every pentagon is ringed by hexagons. C₆₀ obeys it. The GA found it on its own.</td></tr>
+      <tr><td>Stone–Wales defect</td><td>One bond turned by 90°. On C₆₀ it keeps 12 pentagons and 20 hexagons, but makes two pairs of pentagons touch. It costs 1.41 eV in this model.</td></tr>
+      <tr><td>C₂₀ ring, bowl, cage</td><td>The three C₂₀ shapes Deaven and Ho compared: a ring of 20 atoms, a bowl (one pentagon ringed by five hexagons), and the cage of 12 pentagons.</td></tr>
+      <tr><td>Edge atom, dangling bond</td><td>An atom with only two bonds, at the edge of an open sheet or in a chain. The missing third bond is the dangling bond. The model makes each one about 0.3 eV too cheap.</td></tr>
+      <tr><td>Binding energy</td><td>Energy per atom compared with separate atoms, negative when bound. In this model C₆₀ is −6.8575 eV/atom and graphite −7.26.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Electrons</h3>
+  <div class="table-wrap"><table class="gloss">
+    <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Orbital</td><td>A state for an electron. Here each atom has four: one s (round) and three p (dumbbells along x, y and z).</td></tr>
+      <tr><td>Tight binding</td><td>A model in which electrons stay in atomic orbitals and hop between neighbors. It is cheap: one matrix to diagonalize, with no electron density to iterate.</td></tr>
+      <tr><td>Hopping</td><td>The matrix element that moves an electron from an orbital on one atom to one on a neighbor. Bigger hopping means stronger bonds. Here it shrinks with distance as s(r).</td></tr>
+      <tr><td>Hamiltonian</td><td>The energy written as a matrix: on-site energies on the diagonal, hoppings off it. Here 4N × 4N, which is 240 × 240 for C₆₀.</td></tr>
+      <tr><td>Energy level</td><td>One eigenvalue ε<sub>n</sub> of the Hamiltonian. Each level holds at most two electrons (spin up and spin down).</td></tr>
+      <tr><td>Degenerate levels</td><td>Several levels with exactly the same energy, forced by symmetry. For example, the highest filled level of C₆₀ is five levels at one energy.</td></tr>
+      <tr><td>HOMO, LUMO</td><td>The highest occupied (filled) and lowest unoccupied (empty) molecular orbital. In C₆₀ the HOMO is five-fold (h<sub>u</sub>) and the LUMO three-fold (t<sub>1u</sub>).</td></tr>
+      <tr><td>Gap</td><td>The LUMO energy minus the HOMO energy: 1.615 eV for C₆₀ in this model. Open, chain-rich clusters often have almost none: 47 % of random starts had a gap under 0.05 eV.</td></tr>
+      <tr><td>σ and π orbitals</td><td>σ orbitals lie along the bonds and hold the cage together. π orbitals are p orbitals pointing out of the surface, along the radius on a cage. The levels next to the gap of C₆₀ are 95–98 % π.</td></tr>
+      <tr><td>Symmetry labels (h<sub>u</sub>, t<sub>1u</sub>, …)</td><td>Names for how a level or vibration behaves under the rotations and inversion of the icosahedron. The letter gives the degeneracy (a: 1, t: 3, g: 4, h: 5); the subscript g or u means even or odd under inversion. Lowercase for electron levels, uppercase for vibrations.</td></tr>
+      <tr><td>Hückel theory</td><td>The simplest model of π electrons: one p orbital per atom and one hopping between bonded neighbors. It gives C₆₀ the same level order as this model: h<sub>u</sub>, then t<sub>1u</sub>, then t<sub>1g</sub>.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Better models</h3>
+  <div class="table-wrap"><table class="gloss">
+    <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>DFT</td><td>Density functional theory: solve for the electron density instead of the full many-electron wavefunction. Much more accurate than tight binding, and much slower: one PBE/def2-SVP energy of C₆₀ took 77 s on 18 threads, while one tight-binding energy and force call takes 5.6 ms.</td></tr>
+      <tr><td>Functional</td><td>The approximate rule in DFT for the exchange and correlation energy of the electrons. Different functionals can give different answers.</td></tr>
+      <tr><td>LDA</td><td>Local density approximation: each point counts as a uniform electron gas of the same density. The oldest and simplest functional.</td></tr>
+      <tr><td>PBE</td><td>A gradient functional: it also uses how fast the density changes. The everyday choice.</td></tr>
+      <tr><td>r2SCAN</td><td>A meta-gradient functional: it also uses the kinetic energy density of the electrons. A newer step up from PBE.</td></tr>
+      <tr><td>B3LYP</td><td>A hybrid functional: it mixes a share of exact (Hartree–Fock) exchange into a gradient functional. Popular in chemistry. It favors the C₂₀ ring.</td></tr>
+      <tr><td>PBE0</td><td>The hybrid functional built on PBE.</td></tr>
+      <tr><td>Basis set (def2-SVP, def2-TZVP)</td><td>The set of functions the orbitals are built from. def2-SVP is small (split valence, plus polarization); def2-TZVP is larger (triple zeta). For C₂₀, PBE picks the cage in def2-SVP and the bowl in def2-TZVP.</td></tr>
+      <tr><td>GFN2-xTB</td><td>A modern tight binding (Bannwarth, Ehlert and Grimme, 2019). Like this model it solves a small Hamiltonian, but it adds charge self-consistency, multipoles and dispersion, and it was fitted to quantum-chemistry data. 45 ms per call on C₆₀, 8× this model.</td></tr>
+      <tr><td>Self-consistent field</td><td>The loop inside DFT: guess the density, build the potential, solve for the orbitals, get a new density, and repeat until it stops changing. On the first open C₆₀ structure it had not settled after 6 minutes, even with smearing, so I skipped all three.</td></tr>
+      <tr><td>Single point</td><td>One energy at a fixed geometry, without relaxing. The C₆₀ DFT numbers are single points at the tight-binding geometries.</td></tr>
+      <tr><td>Smearing</td><td>Filling the levels near the gap partly, with Fermi–Dirac fillings at a temperature kT. It smooths the energy where levels cross. I used it in DFT for structures with a small gap (width 0.136 eV) and tested it in the search (kT = 0.1 and 0.3 eV).</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Vibrations</h3>
+  <div class="table-wrap"><table class="gloss">
+    <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Hessian</td><td>The matrix of second derivatives of the energy with respect to every atom coordinate: 180 × 180 for C₆₀. It holds the spring constants of every motion.</td></tr>
+      <tr><td>Normal mode</td><td>A pattern of motion in which every atom moves at one frequency. C₆₀ has 174.</td></tr>
+      <tr><td>Infrared spectrum</td><td>Light absorbed when a vibration moves electric charge back and forth (it changes the dipole). In C₆₀ only the four T<sub>1u</sub> modes do this.</td></tr>
+      <tr><td>Raman spectrum</td><td>Light scattered with a shift in color equal to a vibration frequency. It sees modes that change how easily the electrons are pushed around. In C₆₀: the 2 A<sub>g</sub> and 8 H<sub>g</sub> modes.</td></tr>
+      <tr><td>Silent mode</td><td>A vibration that shows in neither spectrum. Most of C₆₀'s 46 distinct frequencies are silent, so only 14 can be checked against experiment.</td></tr>
+      <tr><td>Wavenumber (cm⁻¹)</td><td>Frequency divided by the speed of light: the number of wavelengths per centimeter of light at that frequency. The measured C₆₀ lines run from 273 to 1,575 cm⁻¹.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Searches</h3>
+  <div class="table-wrap"><table class="gloss">
+    <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Energy landscape</td><td>The energy as a function of all the atom coordinates: 180 numbers for C₆₀. Low places are stable structures.</td></tr>
+      <tr><td>Local minimum</td><td>A structure where every small move raises the energy. A tangle of chains is one, and there are a huge number of them. The lowest of all, the global minimum, is C₆₀.</td></tr>
+      <tr><td>Relaxation</td><td>Following the forces downhill until they vanish. It ends in the nearest local minimum, not the lowest one.</td></tr>
+      <tr><td>L-BFGS</td><td>Limited-memory BFGS (Broyden–Fletcher–Goldfarb–Shanno), a quasi-Newton method. It learns the curvature from the last few steps instead of computing the Hessian. I keep 30 steps.</td></tr>
+      <tr><td>Energy and force call</td><td>One evaluation of the energy and all the forces: build H and diagonalize it. 5.6 ms for C₆₀. The common unit of cost for every search.</td></tr>
+      <tr><td>E<sub>ref</sub>, success</td><td>E<sub>ref</sub> is the binding energy of relaxed perfect C₆₀, −6.8575 eV/atom. A run succeeds when it gets within 10⁻³ eV/atom of it.</td></tr>
+      <tr><td>Multistart</td><td>Relax many random starts and keep the best. 720 starts for C₆₀ got no closer than 0.76 eV/atom.</td></tr>
+      <tr><td>Simulated annealing</td><td>Heat the system, then cool it slowly. While hot it can climb out of poor minima; as it cools it should settle low. Here: MD from 4,000 K down to 0, then a relaxation.</td></tr>
+      <tr><td>Molecular dynamics (MD)</td><td>Moving the atoms by Newton's law in small time steps (1 fs here), using the forces.</td></tr>
+      <tr><td>Thermostat</td><td>The part of MD that holds the temperature. Here: friction plus random kicks (Langevin dynamics).</td></tr>
+      <tr><td>Genetic algorithm (GA)</td><td>A search modeled on evolution: a population of candidates, children made from pairs of parents, and the fittest kept. Deaven and Ho (1995) used it to find C₆₀.</td></tr>
+      <tr><td>Population</td><td>The four relaxed clusters the GA keeps at any time.</td></tr>
+      <tr><td>Mating</td><td>Making one child: pick two parents, cut and splice them, relax the child, and offer it to the population. Seed 1 found C₆₀ after 4,536 matings.</td></tr>
+      <tr><td>Cut and splice</td><td>Deaven and Ho's crossover: cut two parents with a plane through their centers and glue the top of one to the bottom of the other. It works in space, not by atom number, because atom labels mean nothing.</td></tr>
+    </tbody>
+  </table></div>
+  <a class="lead-on" href="../numbers/">
+    <span class="lo-k">Next page</span>
+    <span class="lo-t">Numbers and questions</span>
+    <span class="lo-p">The setup in one table, every result next to what it is compared with, and short
+    answers to the questions the project raises.</span>
+    <span class="lo-go">Go on →</span>
+  </a>
+</main>
+
+<footer class="site-foot">
+  Course: <a href="https://github.com/jimhalverson/COMP2026">PHYS 7321, Jim Halverson</a>.
+  <a href="../../">All projects</a>.
+</footer>
+</body>
+</html>

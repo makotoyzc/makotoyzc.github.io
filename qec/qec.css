@@ -40,3 +40,105 @@ select { font: 400 0.9375rem/1.2 var(--sans); color: var(--ink); background: var
 
 .plot { min-height: 220px; }
 td.yes { color: #1E6B2E; font-weight: 600; } td.no { color: #A3261B; font-weight: 600; }
+
+/* ---------- physics figures ---------- */
+canvas.bloch { display: block; width: 100%; max-width: 15rem; margin: 0 auto; touch-action: none; }
+.ok { color: #1E6B2E; font-weight: 600; }
+.bad { color: #A3261B; font-weight: 600; }
+.hint { font: 400 0.875rem/1.3 var(--sans); color: var(--ink-soft); min-width: 12em; }
+.hit-q, .wire-hit { cursor: pointer; outline: none; }
+.hit-q:hover circle, .hit-q:focus-visible circle { stroke: var(--excited); stroke-width: 2.4; }
+.wire-hit:hover, .wire-hit:focus-visible { fill: rgba(91, 52, 214, 0.07); }
+
+/* Figure 1: the code at work */
+.protect { padding: 1rem 1.25rem 1.25rem; }
+.protect-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr); gap: 0.5rem 1.25rem; align-items: start; margin: 0.25rem 0 0.75rem; }
+.pr-col { min-width: 0; text-align: center; }
+.pr-col .plot-title { text-align: center; }
+.pr-mid svg { display: block; width: 100%; max-width: 22rem; margin: 0 auto; height: auto; }
+.pr-count { font: 400 0.875rem/1.4 var(--sans); color: var(--ink-soft); margin: 0.25rem 0 0; font-variant-numeric: tabular-nums lining-nums; }
+.pr-count b { color: var(--ink); }
+.pr-step { font: 400 0.9375rem/1.45 var(--sans); min-height: 4.4em; margin: 0.25rem 0 0; text-align: left; }
+@media (max-width: 46rem) {
+  .protect-grid { grid-template-columns: 1fr 1fr; }
+  .pr-mid { grid-column: 1 / -1; order: -1; }
+}
+
+/* Figure 3: one qubit */
+.qubit-wrap { display: grid; grid-template-columns: minmax(12rem, 21rem) minmax(0, 1fr); gap: 1rem 2rem; align-items: center; }
+.qubit-wrap canvas.bloch { max-width: 21rem; }
+.qubit-wrap .side { display: flex; flex-direction: column; gap: 0.6rem; }
+.gates button { min-width: 2.75rem; }
+@media (max-width: 40rem) { .qubit-wrap { grid-template-columns: 1fr; } }
+
+/* Figure 4: three-qubit code */
+#rep-svg { display: block; width: 100%; max-width: 34rem; height: auto; margin: 0.25rem auto 0; user-select: none; }
+.rep-state { text-align: center; font: 400 1.375rem/1.3 var(--serif); margin: 0.25rem 0 0.5rem; font-variant-numeric: lining-nums; }
+.rep-state .flip { color: var(--c3); font-weight: 600; }
+
+/* Figure 5: the 5-qubit code */
+.five-wrap { display: grid; grid-template-columns: minmax(11rem, 17rem) max-content minmax(0, 1fr); gap: 1rem 1.75rem; align-items: start; }
+#five-svg { display: block; width: 100%; height: auto; user-select: none; }
+.five-row { display: flex; gap: 0.4rem; align-items: end; }
+.five-syn { display: grid; gap: 3px; }
+.five-syn .sb { height: 2.4rem; display: flex; align-items: center; justify-content: center; font: 600 0.875rem/1 var(--sans); color: var(--ink-soft); min-width: 2.2rem; border-radius: 3px; }
+.five-syn::before { content: ""; height: 1.4rem; }
+.five-syn .sb.on { background: var(--c3); color: #fff; }
+.syn-table { display: grid; grid-template-columns: max-content repeat(4, minmax(2.6rem, 1fr)); gap: 3px; font: 400 0.875rem/1 var(--sans); }
+.syn-table .th { color: var(--ink-soft); display: flex; align-items: center; justify-content: center; padding: 0.3rem 0.35rem; font-variant-numeric: lining-nums; }
+.syn-table .corner { font-size: 0.75rem; }
+.syn-table .cellsyn { background: #fff; border: 1px solid var(--rule); border-radius: 3px; height: 2.1rem; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+.syn-table .cellsyn.now { outline: 2.5px solid var(--excited); outline-offset: -1px; background: var(--excited-soft); }
+@media (max-width: 62rem) { .five-wrap { grid-template-columns: minmax(11rem, 16rem) minmax(0, 1fr); } .five-tab { grid-column: 1 / -1; } }
+@media (max-width: 40rem) { .five-wrap { grid-template-columns: 1fr; } #five-svg { max-width: 15rem; margin: 0 auto; } }
+
+/* code grid extras: ringed letters, row tags, logical rows */
+.code-grid .cell.hit { box-shadow: 0 0 0 2.5px #fff, 0 0 0 4.5px var(--c3); }
+.code-grid .rt { height: 2.4rem; display: flex; align-items: center; justify-content: flex-end; padding-right: 0.35rem; font: 600 0.8125rem/1 var(--sans); color: var(--ink-soft); }
+.code-grid .cell.logical { opacity: 0.55; }
+.code-grid .cell.logical.I { opacity: 1; }
+
+/* Figure 6: circuit */
+.cc-scroll { overflow-x: auto; margin: 0.5rem 0 1rem; }
+#cc-svg { display: block; width: 100%; height: auto; user-select: none; }
+.protect .controls label, #fig-scale .controls label { white-space: nowrap; }
+
+/* Figure 8: inside the agent */
+.pol-wrap { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 1rem 2.25rem; align-items: start; }
+.pol-wrap .side { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+.pol-grid { display: grid; grid-template-columns: max-content repeat(5, 2.6rem); gap: 3px; font: 400 0.8125rem/1 var(--sans); }
+.pol-grid .ph { text-align: center; color: var(--ink-soft); padding: 0.2rem 0; }
+.pol-grid .pr { color: var(--ink-soft); display: flex; align-items: center; justify-content: flex-end; padding-right: 0.5rem; white-space: nowrap; }
+.pol-grid .pc { height: 2.1rem; padding: 0; border: 1px solid var(--rule); border-radius: 3px; font: 600 0.75rem/1 var(--sans); font-variant-numeric: tabular-nums lining-nums; }
+.pol-grid .pc:hover:not(:disabled) { border-color: var(--ink); }
+.pol-grid .pc.best { outline: 2.5px solid var(--ink); outline-offset: 1px; }
+.pol-grid .pc.none { border: 0; background: repeating-linear-gradient(45deg, #F1F3F6, #F1F3F6 4px, #fff 4px, #fff 8px); }
+.circ .mine { color: var(--excited); font-weight: 600; }
+@media (max-width: 44rem) { .pol-wrap { grid-template-columns: 1fr; } }
+
+/* results at a glance */
+.answers td:first-child { width: 22%; font-weight: 600; }
+.answers td:last-child { width: 12%; white-space: nowrap; }
+
+.pol-scale { display: flex; align-items: center; gap: 0.4rem; margin: 0.5rem 0 0; font: 400 0.75rem/1 var(--sans); color: var(--ink-soft); max-width: 15rem; }
+.pol-scale i { flex: 1; height: 0.6rem; border-radius: 2px; border: 1px solid var(--rule);
+  background: linear-gradient(to right, rgba(91,52,214,0.03), rgba(91,52,214,0.12) 35%, rgba(91,52,214,0.4) 65%, rgba(91,52,214,1)); }
+
+/* on a talk slide: keep each figure within one screen */
+.slide #cc-svg, .slide #pol-svg { height: 18vh; width: auto; max-width: 100%; min-width: 0 !important; margin: 0 auto; }
+.slide #fig-circuit .cc-scroll { margin: 0.25rem 0 0.5rem; }
+.slide #fig-policy .cc-scroll { display: none; }
+.slide #fig-protect .plot, .slide #fig-protect .key, .slide #fig-protect #pr-read { display: none; }
+.slide #pr-svg { max-height: 33vh; }
+.slide #cc-grid .cell { width: 1.8rem; height: 1.8rem; font-size: 0.875rem; }
+.slide #cc-grid .rt { height: 1.8rem; }
+.slide #cc-grid .q { height: 1.1rem; }
+.slide #fig-protect canvas.bloch { max-width: 12rem; }
+
+/* a card that leads to another page of the project (here: the primer, a page to read first) */
+.lead-on { display: grid; gap: 0.2rem; margin: 1.25rem 0 1.75rem; padding: 1rem 1.25rem 1.1rem; border: 1px solid var(--rule); border-left: 4px solid var(--excited); border-radius: 6px; background: var(--panel); text-decoration: none; color: var(--ink); font-family: var(--sans); max-width: 46rem; }
+.lead-on:hover { background: var(--excited-soft); border-color: #C9BEF3; border-left-color: var(--excited); }
+.lead-on .lo-k { font-size: 0.8125rem; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.05em; }
+.lead-on .lo-t { font: 600 1.375rem/1.25 var(--serif); }
+.lead-on .lo-p { font-size: 0.9375rem; line-height: 1.45; color: var(--ink-soft); }
+.lead-on .lo-go { font-weight: 600; color: var(--excited); margin-top: 0.25rem; }
